@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SentimentDot } from "@/components/world-pulse/SentimentBadge";
 import { SignalSlider } from "@/components/world-pulse/SignalSlider";
-import { formatTimeRange, MAX_TIME_RANGE_MINUTES, minutesToSliderPosition, sliderPositionToMinutes, TIME_RANGE_SLIDER_MAX } from "@/lib/time-range";
+import { DEFAULT_TIME_RANGE_MINUTES, formatTimeRange, minutesToSliderPosition, sliderPositionToMinutes, TIME_RANGE_SLIDER_MAX } from "@/lib/time-range";
 import type { SentimentFilter, TimeRange } from "@/types/news";
 
 interface GlobeFiltersProps {
@@ -20,7 +20,41 @@ interface GlobeFiltersProps {
 
 export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimentChange, onTimeRangeChange, onSeverityChange }: GlobeFiltersProps) {
   const [open, setOpen] = useState(false);
-  const activeCount = Number(sentiment !== "all") + Number(timeRange < MAX_TIME_RANGE_MINUTES) + Number(minimumSeverity > 0);
+  const [timePosition, setTimePosition] = useState(() => minutesToSliderPosition(timeRange));
+  const timePositionRef = useRef(timePosition);
+  const animationFrame = useRef<number | null>(null);
+  const activeCount = Number(sentiment !== "all") + Number(timeRange !== DEFAULT_TIME_RANGE_MINUTES) + Number(minimumSeverity > 0);
+
+  useEffect(() => () => {
+    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
+  }, []);
+
+  const moveTimeThumb = (position: number) => {
+    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
+    animationFrame.current = null;
+    timePositionRef.current = position;
+    setTimePosition(position);
+  };
+
+  const settleTimeThumb = (position: number) => {
+    const target = Math.round(position);
+    onTimeRangeChange(sliderPositionToMinutes(target));
+    const start = timePositionRef.current;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || start === target) {
+      moveTimeThumb(target);
+      return;
+    }
+    const startAt = performance.now();
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startAt) / 230);
+      const eased = 1 - (1 - progress) ** 3;
+      timePositionRef.current = start + (target - start) * eased;
+      setTimePosition(timePositionRef.current);
+      animationFrame.current = progress < 1 ? requestAnimationFrame(animate) : null;
+    };
+    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
+    animationFrame.current = requestAnimationFrame(animate);
+  };
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="briefing-console relative z-30 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-1.5 sm:flex-nowrap sm:px-5">
@@ -49,14 +83,24 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimen
           </div>
           <SignalSlider
             label="Time range"
-            displayValue={formatTimeRange(timeRange)}
-            ariaValueText={`Last ${formatTimeRange(timeRange)}`}
+            displayValue={formatTimeRange(sliderPositionToMinutes(timePosition))}
+            ariaValueText={`Last ${formatTimeRange(sliderPositionToMinutes(timePosition))}`}
             min={0}
             max={TIME_RANGE_SLIDER_MAX}
-            step={1}
-            value={minutesToSliderPosition(timeRange)}
-            marks={["10m", "30d"]}
-            onValueChange={(position) => onTimeRangeChange(sliderPositionToMinutes(position))}
+            step={0.01}
+            value={timePosition}
+            marks={["30m", "1h", "24h", "1w", "1mo"]}
+            onValueChange={moveTimeThumb}
+            onValueCommit={settleTimeThumb}
+            onKeyDown={(event) => {
+              const direction = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1
+                : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
+              if (!direction && event.key !== "Home" && event.key !== "End") return;
+              event.preventDefault();
+              const target = event.key === "Home" ? 0 : event.key === "End" ? TIME_RANGE_SLIDER_MAX
+                : Math.max(0, Math.min(TIME_RANGE_SLIDER_MAX, Math.round(timePositionRef.current) + direction));
+              settleTimeThumb(target);
+            }}
           />
           <SignalSlider
             className="col-span-2 sm:col-span-1"

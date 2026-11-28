@@ -1,33 +1,32 @@
+export const TIME_RANGE_STOPS = [30, 60, 24 * 60, 7 * 24 * 60, 30 * 24 * 60] as const;
+export const DEFAULT_TIME_RANGE_MINUTES = TIME_RANGE_STOPS[1];
+// Keep the server clamp compatible with existing ten-minute filtering callers.
 export const MIN_TIME_RANGE_MINUTES = 10;
-export const MAX_TIME_RANGE_MINUTES = 30 * 24 * 60;
-export const TIME_RANGE_SLIDER_MAX = 1000;
+export const MAX_TIME_RANGE_MINUTES = TIME_RANGE_STOPS[4];
+export const TIME_RANGE_SLIDER_MAX = TIME_RANGE_STOPS.length - 1;
 
 export function clampTimeRangeMinutes(minutes: number) {
   if (!Number.isFinite(minutes)) return MAX_TIME_RANGE_MINUTES;
   return Math.max(MIN_TIME_RANGE_MINUTES, Math.min(MAX_TIME_RANGE_MINUTES, minutes));
 }
 
-/** A logarithmic scale gives short ranges enough room to adjust precisely. */
 export function sliderPositionToMinutes(position: number) {
-  const fraction = Math.max(0, Math.min(1, position / TIME_RANGE_SLIDER_MAX));
-  return MIN_TIME_RANGE_MINUTES * (MAX_TIME_RANGE_MINUTES / MIN_TIME_RANGE_MINUTES) ** fraction;
+  const index = Math.max(0, Math.min(TIME_RANGE_SLIDER_MAX, Math.round(position)));
+  return TIME_RANGE_STOPS[index] ?? MAX_TIME_RANGE_MINUTES;
 }
 
 export function minutesToSliderPosition(minutes: number) {
-  const fraction = Math.log(clampTimeRangeMinutes(minutes) / MIN_TIME_RANGE_MINUTES) / Math.log(MAX_TIME_RANGE_MINUTES / MIN_TIME_RANGE_MINUTES);
-  return fraction * TIME_RANGE_SLIDER_MAX;
+  const value = clampTimeRangeMinutes(minutes);
+  return TIME_RANGE_STOPS.reduce((closest, stop, index) =>
+    Math.abs(stop - value) < Math.abs((TIME_RANGE_STOPS[closest] ?? MAX_TIME_RANGE_MINUTES) - value) ? index : closest, 0);
 }
 
 export function formatTimeRange(minutes: number) {
-  const roundedMinutes = Math.round(clampTimeRangeMinutes(minutes));
-  if (roundedMinutes < 60) return `${roundedMinutes} minutes`;
-  if (roundedMinutes < 24 * 60) {
-    const hours = Math.floor(roundedMinutes / 60);
-    const remainder = roundedMinutes % 60;
-    return remainder ? `${hours}h ${remainder}m` : `${hours} hours`;
+  switch (sliderPositionToMinutes(minutesToSliderPosition(minutes))) {
+    case 30: return "30 minutes";
+    case 60: return "1 hour";
+    case 24 * 60: return "24 hours";
+    case 7 * 24 * 60: return "1 week";
+    default: return "1 month";
   }
-  const roundedHours = Math.round(roundedMinutes / 60);
-  const days = Math.floor(roundedHours / 24);
-  const remainder = roundedHours % 24;
-  return remainder ? `${days}d ${remainder}h` : `${days} days`;
 }
