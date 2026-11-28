@@ -34,3 +34,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local video renders, models, and test artifacts
+/video-pipeline/output/
+/video-pipeline/work/
+/video-pipeline/frames/
+/video-pipeline/.cache/
+/video-pipeline/.local/
+/video-pipeline/tts-env/
+/video-pipeline/.venv/
+/video-pipeline/test-results/
+/video-pipeline/playwright-report/
+__pycache__/
+*.py[cod]

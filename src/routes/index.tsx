@@ -179,7 +179,7 @@ function Index() {
               </div>
             )}
         </section>
-        <NewsSidebar response={response} articles={mappedArticles} events={sourceEvents}
+        <NewsSidebar response={response} articles={mappedArticles} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null}
           refreshing={isFetching} refresh={() => { void refetch(); }} select={selectEvent} />
         </div>
       </main>

@@ -78,11 +78,7 @@ export function archiveRowToMapEvent(row: NewsArchiveMapRow): AnalyzedNewsEvent 
   };
 }
 
-export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMapArchiveFilters) {
-  const events = rows.flatMap(row => {
-    const event = archiveRowToMapEvent(row);
-    return event ? [event] : [];
-  });
+function filterArchiveMapEvents(events: AnalyzedNewsEvent[], filters: NewsMapArchiveFilters) {
   return filterNewsEvents(
     events,
     filters.sentiment,
@@ -90,6 +86,17 @@ export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMap
     filters.snapshotAt,
     filters.minimumSeverity,
   );
+}
+
+function completeMapEvents(rows: NewsArchiveMapRow[]) {
+  return rows.flatMap(row => {
+    const event = archiveRowToMapEvent(row);
+    return event ? [event] : [];
+  });
+}
+
+export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMapArchiveFilters) {
+  return filterArchiveMapEvents(completeMapEvents(rows), filters);
 }
 
 export function archiveRows(articles: NewsArticle[], results: Classification[]) {
@@ -226,10 +233,10 @@ export async function readNewsMapEvents(filters: NewsMapArchiveFilters) {
     if (page.length < MAP_PAGE_SIZE) break;
   }
 
-  const completeRows = rows.filter(row => archiveRowToMapEvent(row));
+  const events = completeMapEvents(rows);
   return {
-    events: filterArchiveMapRows(completeRows, filters),
-    skippedIncomplete: rows.length - completeRows.length,
+    events: filterArchiveMapEvents(events, filters),
+    skippedIncomplete: rows.length - events.length,
     source: "archive" as const,
   };
 }
