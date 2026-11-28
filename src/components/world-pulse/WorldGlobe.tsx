@@ -4,6 +4,8 @@ import { Globe2, LocateFixed, MousePointer2 } from "lucide-react";
 
 import earthTexture from "@/assets/earth-dark.jpg";
 import { getPrimaryArticle } from "@/data/demoNews";
+import { selectGlobeMarkers } from "@/lib/globe-markers";
+import { getSelectedCountryHighlight } from "@/lib/country-highlights";
 import { getHotspotIntensity, getSentiment } from "@/lib/news-analysis";
 import { useHotspotFocus } from "@/hooks/use-hotspot-focus";
 import { useIdleHotAreaTour } from "@/hooks/use-idle-hot-area-tour";
@@ -88,9 +90,11 @@ export default function WorldGlobe({
   const [webGLSupported, setWebGLSupported] = useState<boolean | null>(null);
   const [globeReady, setGlobeReady] = useState(false);
   const [palette, setPalette] = useState<GlobePalette>(() => readPalette());
-  const focusedHotspot = useHotspotFocus(sourceEvents, events, autoRotate, selectedEventId, resetToken, newsVersion);
-  const hotAreas = useMemo(() => rankHotAreas(events), [events]);
-  const veryHotAreas = useMemo(() => rankVeryHotAreas(events), [events]);
+  const markers = useMemo(() => selectGlobeMarkers(events, selectedEventId), [events, selectedEventId]);
+  const focusedHotspot = useHotspotFocus(sourceEvents, markers, autoRotate, selectedEventId, resetToken, newsVersion);
+  const countryHighlights = useMemo(() => getSelectedCountryHighlight(markers, selectedEventId), [markers, selectedEventId]);
+  const hotAreas = useMemo(() => rankHotAreas(markers), [markers]);
+  const veryHotAreas = useMemo(() => rankVeryHotAreas(markers), [markers]);
   const { area: touredHotArea } = useIdleHotAreaTour(
     veryHotAreas,
     globeReady && autoRotate && !selectedEventId && !focusedHotspot
@@ -265,7 +269,16 @@ export default function WorldGlobe({
           atmosphereColor={`rgb(${cssChannels(palette.atmosphere)})`}
           atmosphereAltitude={0.12}
           showGraticules
-          pointsData={events}
+          polygonsData={countryHighlights}
+          polygonGeoJsonGeometry="geometry"
+          polygonCapColor={() => `rgba(${cssChannels(palette.atmosphere)}, 0.34)`}
+          polygonStrokeColor={() => `rgb(${cssChannels(palette.atmosphere)})`}
+          polygonSideColor={() => ""}
+          polygonAltitude={0.0025}
+          polygonCapCurvatureResolution={1.5}
+          polygonsTransitionDuration={0}
+          pointerEventsFilter={(_, data) => !data || !("geometry" in data)}
+          pointsData={markers}
           pointLat={(item) => (item as AnalyzedNewsEvent).location.latitude}
           pointLng={(item) => (item as AnalyzedNewsEvent).location.longitude}
           pointColor={(item) => {
@@ -274,7 +287,7 @@ export default function WorldGlobe({
           }}
           pointAltitude={(item) => 0.003 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006}
           pointRadius={(item) => 0.2 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.62}
-          pointResolution={20}
+          pointResolution={10}
           pointsTransitionDuration={450}
           pointLabel={(item: object) => {
             const event = item as AnalyzedNewsEvent;
@@ -295,7 +308,7 @@ export default function WorldGlobe({
           onGlobeClick={(_, pointerEvent) => {
             if (!shouldIgnoreGlobeClick(pointerEvent, lastHotspotPressAt.current, Date.now())) onClose();
           }}
-          htmlElementsData={events}
+          htmlElementsData={markers}
           htmlLat={(item) => (item as AnalyzedNewsEvent).location.latitude}
           htmlLng={(item) => (item as AnalyzedNewsEvent).location.longitude}
           htmlAltitude={(item) => 0.003 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006}
@@ -331,7 +344,9 @@ export default function WorldGlobe({
       )}
       <div className="pointer-events-none absolute bottom-7 left-1/2 flex max-w-[calc(100%-48px)] -translate-x-1/2 items-center gap-2 rounded-sm border bg-background/90 px-3 py-2 text-center font-system text-[9px] uppercase text-muted-foreground">
         <MousePointer2 className="size-3 text-signal" aria-hidden="true" />
-        Drag to orbit · Scroll to zoom · Select a signal
+        {markers.length < events.length
+          ? `Showing ${markers.length} of ${events.length} locations · Narrow filters to see more`
+          : "Drag to orbit · Scroll to zoom · Select a signal"}
       </div>
     </div>
   );

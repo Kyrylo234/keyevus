@@ -126,7 +126,9 @@ export function clusterNews(events: AnalyzedNewsEvent[]): AnalyzedNewsEvent[] {
   const groups = new Map<string, AnalyzedNewsEvent[]>();
   for (const event of events) {
     const key = `${event.location.latitude}:${event.location.longitude}:${event.analysisMethod}`;
-    groups.set(key, [...(groups.get(key) ?? []), event]);
+    const group = groups.get(key);
+    if (group) group.push(event);
+    else groups.set(key, [event]);
   }
   return [...groups.values()].flatMap((group) => {
     const first = group[0];
@@ -138,7 +140,7 @@ export function clusterNews(events: AnalyzedNewsEvent[]): AnalyzedNewsEvent[] {
         articles: group.flatMap((event) => event.articles),
         articleCount: group.length,
         sentiment: group.reduce((sum, event) => sum + event.sentiment, 0) / group.length,
-        severity: Math.max(...group.map((event) => event.severity)),
+        severity: group.reduce((highest, event) => Math.max(highest, event.severity), first.severity),
         occurredAt: group.reduce(
           (latest, event) => (event.occurredAt > latest ? event.occurredAt : latest),
           first.occurredAt,

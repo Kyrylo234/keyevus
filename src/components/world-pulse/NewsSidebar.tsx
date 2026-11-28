@@ -5,8 +5,8 @@ import type { AnalyzedNewsEvent, NewsArticle } from "@/types/news";
 import { SentimentBadge } from "./SentimentBadge";
 import { NewsAttribution } from "./NewsAttribution";
 
-export function NewsSidebar({ response, articles, events, refreshing, refresh, select }: {
-  response: NewsResponse; articles: NewsArticle[]; events: AnalyzedNewsEvent[]; refreshing: boolean; refresh: () => void; select: (id: string) => void;
+export function NewsSidebar({ response, articles, events, selectedEventId, refreshing, refresh, select }: {
+  response: NewsResponse; articles: NewsArticle[]; events: AnalyzedNewsEvent[]; selectedEventId: string | null; refreshing: boolean; refresh: () => void; select: (id: string) => void;
 }) {
   const unavailable = !response.snapshot;
   return <aside aria-label="Latest available news" className="briefing-document hidden min-h-0 shrink-0 flex-col border border-report-rule bg-report-paper lg:flex lg:w-[300px]">
@@ -35,7 +35,7 @@ export function NewsSidebar({ response, articles, events, refreshing, refresh, s
           {(article.isDemo || classification) && <p className="mt-2 text-[10px] text-signal">{article.isDemo ? "Fictional demo" : "Gemini AI"}</p>}
           {classification && <div className="mt-1"><SentimentBadge score={classification.sentiment} showScore /></div>}
 
-          {located && <Button variant="link" className="mt-1 h-auto p-0 text-xs" onClick={() => select(located.id)}>The Briefing · {located.location.country}</Button>}
+          {located && <Button variant="link" className="mt-1 h-auto p-0 text-xs" aria-pressed={selectedEventId === located.id} onClick={() => select(located.id)}>The Briefing · {located.location.country}</Button>}
         </article>;
       })}
     </div>

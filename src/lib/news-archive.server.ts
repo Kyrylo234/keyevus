@@ -82,11 +82,7 @@ export function archiveRowToMapEvent(row: NewsArchiveMapRow): AnalyzedNewsEvent 
   };
 }
 
-export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMapArchiveFilters) {
-  const events = rows.flatMap(row => {
-    const event = archiveRowToMapEvent(row);
-    return event ? [event] : [];
-  });
+function filterArchiveMapEvents(events: AnalyzedNewsEvent[], filters: NewsMapArchiveFilters) {
   return filterNewsEvents(
     events,
     filters.sentiment,
@@ -94,6 +90,17 @@ export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMap
     filters.snapshotAt,
     filters.minimumSeverity,
   );
+}
+
+function completeMapEvents(rows: NewsArchiveMapRow[]) {
+  return rows.flatMap(row => {
+    const event = archiveRowToMapEvent(row);
+    return event ? [event] : [];
+  });
+}
+
+export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMapArchiveFilters) {
+  return filterArchiveMapEvents(completeMapEvents(rows), filters);
 }
 
 export function archiveRows(articles: NewsArticle[], results: Classification[]) {
@@ -238,10 +245,12 @@ async function readNewsMapEventsUncached(filters: NewsMapArchiveFilters) {
   const truncated = rows.length > MAX_MAP_EVENTS;
   const visibleRows = rows.slice(0, MAX_MAP_EVENTS);
 
+  const events = completeMapEvents(visibleRows);
   return {
-    events: aggregateArchiveMapEvents(filterArchiveMapRows(visibleRows, filters), filters.viewAltitude ?? 4),
+    events: aggregateArchiveMapEvents(filterArchiveMapEvents(events, filters), filters.viewAltitude ?? 4),
     truncated,
     limit: MAX_MAP_EVENTS,
+    skippedIncomplete: visibleRows.length - events.length,
     source: "archive" as const,
   };
 }
