@@ -14,10 +14,12 @@
       "type": "object", "additionalProperties": false,
       "required": ["id", "language", "speed"],
       "properties": {
-        "id": { "const": "bm_george" },
+        "id": { "enum": ["bf_emma", "bm_george", "qwen_keyevus"] },
         "language": { "const": "b" },
         "speed": { "type": "number", "minimum": 0.75, "maximum": 1.25 }
-      }
+      },
+      "if": { "properties": { "id": { "const": "qwen_keyevus" } } },
+      "then": { "properties": { "speed": { "const": 1 } } }
     },
     "scenes": {
       "type": "array", "minItems": 2, "maxItems": 5,
@@ -55,9 +57,13 @@
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
             "asset": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
             "credit": { "type": "string", "minLength": 1, "maxLength": 120 },
-            "license": { "enum": ["Public domain", "CC0-1.0"] },
-            "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 }
-          }
+            "license": { "enum": ["Public domain", "CC0-1.0", "CC-BY-4.0"] },
+            "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 },
+            "sourceTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "changes": { "type": "string", "minLength": 1, "maxLength": 160 }
+          },
+          "if": { "properties": { "license": { "const": "CC-BY-4.0" } } },
+          "then": { "required": ["sourceTitle", "changes"] }
         }
       ]
     },

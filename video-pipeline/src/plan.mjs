@@ -26,8 +26,9 @@ export function validatePlan(plan, { allowTestFixture = false } = {}) {
   if (!voice || typeof voice !== "object" || Array.isArray(voice)) errors.push("Voice settings are required.");
   else {
     onlyKeys(voice, VOICE_KEYS, "Voice", errors);
-    if (voice.id !== "bm_george" || voice.language !== "b" || !Number.isFinite(voice.speed) || voice.speed < 0.75 || voice.speed > 1.25)
-      errors.push("Voice must use the verified bm_george British voice at speed 0.75–1.25.");
+    if (!["bf_emma", "bm_george", "qwen_keyevus"].includes(voice.id) || voice.language !== "b" || !Number.isFinite(voice.speed) || voice.speed < 0.75 || voice.speed > 1.25)
+      errors.push("Voice must use a supported British voice (bf_emma, bm_george or qwen_keyevus) at speed 0.75–1.25.");
+    if (voice.id === "qwen_keyevus" && voice.speed !== 1) errors.push("The keyevus Qwen voice requires speed 1.0.");
   }
 
   if (!Array.isArray(plan.scenes) || plan.scenes.length < 2 || plan.scenes.length > 5) errors.push("A plan must contain 2–5 scenes.");

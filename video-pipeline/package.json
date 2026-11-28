@@ -8,6 +8,7 @@
     "worker": "python3 scripts/worker-lock.py",
     "sync-editorial": "cd .. && bun --env-file=.env --env-file=video-pipeline/.env video-pipeline/scripts/sync-editorial-archive.ts",
     "queue": "node scripts/queue.mjs",
+    "publishing": "bun --env-file=../.env --env-file=.env scripts/publishing.mjs",
     "review": "node scripts/review.mjs",
     "retention": "node scripts/retention.mjs",
     "import-visual": "node scripts/import-visual.mjs",

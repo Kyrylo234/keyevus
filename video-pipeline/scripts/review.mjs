@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { connectQueue } from "../src/queue-client.mjs";
 import { prepareSubmission } from "../src/queue-submission.mjs";
 import { JOB_ID, mediaRange, readJobOutput } from "../src/review-files.mjs";
+import { instagramCaption, publishingStatus, queueInstagram, reelBytes } from "../src/publishing.mjs";
 import { reviewPage } from "../src/review-page.mjs";
 
 const [initialId] = process.argv.slice(2);
@@ -38,9 +39,10 @@ async function formData(request) {
   return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
 }
 
-function show(response, job, output, status = 200, message) {
+async function show(response, job, output, status = 200, message) {
+  const instagram = await publishingStatus(root, job.id);
   response.writeHead(status, { "Content-Type": "text/html; charset=utf-8" })
-    .end(reviewPage(job, output, { token, revisionKey: randomUUID(), message }));
+    .end(reviewPage(job, output, { token, revisionKey: randomUUID(), message, instagram }));
 }
 
 const server = createServer(async (request, response) => {
@@ -82,7 +84,7 @@ const server = createServer(async (request, response) => {
       return stream.pipe(response);
     }
 
-    if (request.method !== "POST") return show(response, job, output);
+    if (request.method !== "POST") return await show(response, job, output);
     const form = await formData(request);
     if (form.get("token") !== token) return response.writeHead(403).end("Invalid review form.");
     try {
@@ -102,12 +104,24 @@ const server = createServer(async (request, response) => {
           : await queue.rpc(submission.operation, submission.args);
         return redirect(response, revision.id);
       }
+      if (action === "instagram") {
+        if (!job.source_verified_at || job.plan?.testOnly === true ||
+            !["ready_for_review", "approved"].includes(job.status)) {
+          throw new Error("Only a verified production video can be sent to Instagram.");
+        }
+        const caption = form.get("caption");
+        instagramCaption(caption, job.plan);
+        const bytes = await reelBytes(output);
+        const approved = job.status === "approved" ? job : await queue.rpc("approve", { job_id: id });
+        await queueInstagram(root, approved, bytes, caption);
+        return redirect(response, id);
+      }
       if (!["approve", "reject"].includes(action)) throw new Error("Unknown review action.");
       if (action === "approve" && !output?.video) throw new Error("The MP4 must be available for approval.");
       await queue.rpc(action, { job_id: id });
       return redirect(response, id);
     } catch (error) {
-      return show(response, job, output, 400, error.message);
+      return await show(response, job, output, 400, error.message);
     }
   } catch (error) {
     console.error(error.message);

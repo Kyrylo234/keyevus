@@ -3,7 +3,7 @@
   "type": "daily_briefing",
   "title": "Fictional global briefing — render test",
   "asOfUtc": "2026-11-28T12:00:00Z",
-  "voice": { "id": "bm_george", "language": "b", "speed": 1.05 },
+  "voice": { "id": "bf_emma", "language": "b", "speed": 1.08 },
   "scenes": [
     {
       "id": "intro",

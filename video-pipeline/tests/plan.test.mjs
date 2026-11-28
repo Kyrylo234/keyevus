@@ -10,6 +10,24 @@ test("test fixture requires explicit test mode", () => {
   assert.equal(validatePlan(fixture, { allowTestFixture: true }), fixture);
 });
 
+test("accepts Emma and existing George plans while rejecting unsupported voices", () => {
+  const plan = structuredClone(fixture);
+  const options = { allowTestFixture: true };
+  assert.equal(plan.voice.id, "bf_emma");
+  assert.equal(validatePlan(plan, options), plan);
+
+  plan.voice.id = "bm_george";
+  assert.equal(validatePlan(plan, options), plan);
+
+  plan.voice.id = "qwen_keyevus";
+  assert.throws(() => validatePlan(plan, options), /requires speed 1/);
+  plan.voice.speed = 1;
+  assert.equal(validatePlan(plan, options), plan);
+
+  plan.voice.id = "unsupported";
+  assert.throws(() => validatePlan(plan, options), /supported British voice/);
+});
+
 test("rejects unknown instruction fields, invalid coordinates and duplicate scene ids", () => {
   const commandPlan = structuredClone(fixture);
   commandPlan.scenes[1].command = "rm -rf /";

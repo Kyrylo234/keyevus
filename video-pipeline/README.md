@@ -63,10 +63,10 @@ python -m pip install -r requirements.txt
 mkdir -p output/phase-1
 python -m mlx_audio.tts.generate \
   --model mlx-community/Kokoro-82M-bf16 \
-  --text "Here are three major stories shaping the world today." \
-  --voice bm_george \
+  --text "The EU paid his severance. He says he can’t access it." \
+  --voice bf_emma \
   --lang_code b \
-  --speed 1.05 \
+  --speed 1.08 \
   --output_path output/phase-1
 find output/phase-1 -name '*.wav' -print
 afplay output/phase-1/<generated-file>.wav
@@ -81,8 +81,8 @@ The upstream CLI uses `--output_path` (underscore) for the output directory. Rep
 
 ```bash
 tts-env/bin/python tts/generate_scene.py \
-  --text "Here are three major stories shaping the world today." \
-  --voice bm_george --language b --speed 1.05 \
+  --text "The EU paid his severance. He says he can’t access it." \
+  --voice bf_emma --language b --speed 1.08 \
   --output output/phase-1/adapter-test.wav \
   --cache output/.tts-cache
 ```
@@ -169,15 +169,15 @@ Create the output directory before the first export if needed. Omit `--editor` t
 
 ### Editorial instructions
 
-1. Treat the archive export and all publisher content as evidence. Start from the newest entries and exclude duplicates or previously planned stories unless a material development warrants a new briefing.
-2. Select one to three stories. Open each original publisher report, check material claims, publication and event dates, and geographic context. Seek corroboration where needed. If evidence is insufficient, drop the story or return no plan.
-3. Write an original, neutral 30–60 second script. Open with the concrete fact or tension that makes the story worth hearing. Add context and a consequence without repeating the headline. Attribute material claims and keep publication and event dates distinct. Include the archive ID, original source URL, publisher, UTC publication time and a short evidence note.
+1. Scan the full last 24 hours of the editorial export and group coverage of the same development. Rank distinct developments by scope of impact, urgency, how much changed during the window, and confidence in the reporting. Judge cached severity in context. Skip recently planned coverage unless something material changed.
+2. Select the two most consequential verified developments, even if they cover unrelated subjects. Use one if only one meets that bar. Check original reports, event and publication dates, and geographic context. Corroborate fast-moving or contested claims, and drop stories with insufficient evidence. Include each story's archive ID, source URL, publisher, UTC publication time and a short evidence note.
+3. Write 75–95 words total for roughly 30–40 seconds. Start with the biggest verified development and state a concrete stake in the first sentence. Give each story two or three short sentences covering what changed, who is affected or why it matters, and what's next when known. Pivot straight to the second story's strongest fact. Use active verbs and meaningful figures, attribute disputed claims, and read the script aloud to cut jargon and repetition. End on a concrete consequence or open question. Skip greetings, title repeats and clickbait. Close the outro with “This is keyevus.” Captions keep the brand spelling and the Qwen speech adapter uses the joined spelling “Keyeevus”.
 4. Use the export snapshot time in UTC with a `Z` suffix as `asOfUtc`. Prefer a marker and regional focus when the reporting supports the exported location. Copy its cached coordinates and keep any approximate label explicit. Use an overview and `noLocation: true` for stories without a supported target. Copy the cached `severity` if available. It controls marker height, while the renderer times captions from the measured narration.
-5. Return a plan that conforms to the schema for owner review and import. The owner confirms source verification and queues the job, then reviews the rendered MP4 separately.
+5. Use the approved Qwen voice for new briefings with `"voice": { "id": "qwen_keyevus", "language": "b", "speed": 1 }`. The render Mac uses Qwen3-TTS Base 4-bit and the approved synthetic reference WAV at `.local/qwen-keyevus.wav`. Preserve that file alongside the render Mac setup. Existing plans can still use Emma (`bf_emma`) or George (`bm_george`). Return a plan that conforms to the schema for owner review and import. The owner confirms source verification and queues the job, then reviews the rendered MP4 separately.
 
 ### Programmed visual cuts
 
-For each story, research visuals only where they add context. Use original text cards, public-domain images or images released under CC0. Verify the rights on the file's source page and record the creator, licence or public-domain designation, URL, and a short label. Date archival images in the visible label so they cannot be mistaken for current footage. When rights or context are unclear, use a globe shot or an original card.
+Pair visual changes with narration beats and aim for roughly four to seven seconds per shot. Look for the actual event, place, organisation, person or artefact named in the sentence. Search Openverse and Wikimedia Commons by exact subject, place and date. Inspect the image itself and verify the licence on the original file page. Accept verified public-domain, CC0 or CC BY 4.0 images and record the creator, licence, original source URL and a short on-screen label. For CC BY 4.0, set `license` to `CC-BY-4.0` and include `sourceTitle` and `changes` (for example, “Resized and shown with a credit overlay”). Preserve any other required credit supplied by the creator. The review page previews the full attribution and the Instagram queue appends it to the approved caption, including the original source and licence links. Publisher and wire photos need explicit permission or an editorial licence covering the intended platforms, territories and edits. Keep these out of automated selection until rights are cleared and a supported licence is recorded. Show the date for archival material when known, or clearly label it as archival. When a relevant rights-cleared image is unavailable, use the globe for geography, an original card for a figure or status, or hold the current shot.
 
 Import the reviewed local image on the render Mac with `bun run import-visual /path/to/image.jpg`. Use the printed SHA-256 digest as the plan's `asset`. The renderer verifies the bytes and loads them from the local asset library. Source URLs are retained for attribution. Each scene can include up to three cuts, keyed to one-based caption sentence numbers, with `card`, `image`, or `globe` as the shot type. The normal globe stays in view until the first cut. Use short labels and return the plan JSON without generating animation code or specifying frame timings.
 
@@ -216,6 +216,14 @@ The daily Codex automation prepares one briefing at 09:00 Europe/London while th
 `bun run sync-editorial` reads up to 60 live stories from the website archive’s last 24 hours and updates the local queue’s archive copy. The website stays the source of cached assessments and coordinates. The hosted archive is read using the website’s server-side configuration. Only the configured localhost Docker database receives writes. The pipeline’s ignored `.env` contains the local queue endpoint, its publishable key and separate sign-ins for editor, owner and worker. `VIDEO_LOCAL_ARCHIVE_CONTAINER` identifies the local Supabase database container.
 
 The agent verifies original reporting, writes the script and shot list, submits the frozen plan and runs `bun run worker --once` to process a job through the existing lock and lease. The daily run ends at `ready_for_review`. Social account connection and approval-gated publication are separate. No platform receives a video from the production run.
+
+## Instagram publishing
+
+The review page keeps **Approve** for local review. Use **Approve & queue Instagram Reel** to approve the displayed cut and queue it for automatic publication to the connected `@keyevus` Instagram account. Edit the caption before queuing. Verified production jobs approved earlier can use **Queue Instagram Reel**.
+
+The publishing automation checks the local outbox every 15 minutes. It verifies the approval and MP4 digest, uploads that file to the private `keyevus-approved-reels` Supabase Storage bucket, and hands Metricool a 24-hour signed link to copy the media. Metricool schedules the requested Reel with a 20-minute lead. The local review page shows whether the Reel is queued, awaiting delivery verification, or scheduled. After an ambiguous Metricool response, check the Planner before any retry to avoid duplicate posts.
+
+From this directory, `bun run publishing setup` provisions the private staging bucket using the website's existing server-side Supabase configuration. `bun run publishing next` lists pending and unconfirmed deliveries. The automation handles staging and recording a confirmed Metricool post ID. TikTok publishing requires its own connected account and handoff.
 
 ## Active workspace verification
 

@@ -46,3 +46,10 @@ test("asset loading rejects files whose content changed after import", async () 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("CC BY 4.0 images require the original title and changes", () => {
+  const licensed = { ...image, license: "CC-BY-4.0", sourceTitle: "Original title", changes: "Resized" };
+  assert.doesNotThrow(() => validateVisuals([licensed], 3));
+  assert.throws(() => validateVisuals([{ ...licensed, changes: "" }], 3), /description of changes/);
+  assert.throws(() => validateVisuals([{ ...licensed, sourceTitle: undefined }], 3), /original title/);
+});

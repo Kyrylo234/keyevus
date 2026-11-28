@@ -1,8 +1,9 @@
-const LICENSES = new Set(["Public domain", "CC0-1.0"]);
+const LICENSES = new Set(["Public domain", "CC0-1.0", "CC-BY-4.0"]);
+const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 const FIELDS = {
   globe: ["at", "kind"],
   card: ["at", "kind", "label"],
-  image: ["at", "kind", "label", "asset", "credit", "license", "sourceUrl"],
+  image: ["at", "kind", "label", "asset", "credit", "license", "sourceUrl", "sourceTitle", "changes"],
 };
 
 function isCreditUrl(value) {
@@ -38,7 +39,26 @@ export function validateVisuals(visuals, cueCount) {
           !LICENSES.has(visual.license) || !isCreditUrl(visual.sourceUrl))) {
       throw new Error("Images need a local asset digest, creator credit, supported licence and HTTPS source page.");
     }
+    if (visual.kind === "image" && visual.license === "CC-BY-4.0" &&
+        [visual.sourceTitle, visual.changes].some((value) =>
+          typeof value !== "string" || !value.trim() || value.length > 160)) {
+      throw new Error("CC BY 4.0 images need the original title and a short description of changes.");
+    }
   }
+}
+
+export function imageAttribution(plan) {
+  const credits = new Set();
+  for (const scene of Array.isArray(plan?.scenes) ? plan.scenes : []) {
+    for (const visual of Array.isArray(scene?.visuals) ? scene.visuals : []) {
+      if (visual?.kind !== "image" || visual.license !== "CC-BY-4.0") continue;
+      credits.add(`${visual.sourceTitle} — ${visual.credit}
+${visual.sourceUrl}
+CC BY 4.0: ${CC_BY_URL}
+Changes: ${visual.changes}`);
+    }
+  }
+  return [...credits].join("\n\n");
 }
 
 export function visualAt(visuals, cues, time) {
