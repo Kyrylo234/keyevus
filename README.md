@@ -1,5 +1,5 @@
 
-<h1 align="center">SitRep</h1>
+<h1 align="center">keyevus</h1>
 
 <h3 align="center">Global news. On the map.</h3>
 
@@ -19,10 +19,10 @@
 ### Live News Globe
 
 <p align="center">
-  <img src="docs/media/globe-demo.gif" alt="SitRep interactive globe showing geolocated news headlines" width="85%">
+  <img src="docs/media/globe-demo.gif" alt="Historical preview of the interactive globe showing geolocated news headlines" width="85%">
 </p>
 
-Explore global headlines using a 3D globe, map markers, news filters, and links to publisher reports.
+Explore global headlines using a 3D globe, map markers, news filters, and links to publisher reports. The preview predates the keyevus rebrand.
 
 ## Features
 
@@ -78,7 +78,7 @@ Add your own server-side credentials to `.env`. This file is ignored by Git. Loc
    SUPABASE_URL=your_project_url
    SUPABASE_SECRET_KEY=your_sb_secret_key
    GEMINI_API_KEY=your_gemini_api_key
-   GEOCODER_USER_AGENT=SitRep/1.0 (contact@example.com)
+   GEOCODER_USER_AGENT=keyevus/1.0 (contact@example.com)
    ```
 
    Set `SUPABASE_SECRET_KEY` to your project's `sb_secret_…` key. Alternatively, use a legacy service-role key as `SUPABASE_SERVICE_ROLE_KEY`. Supabase publishable keys cannot perform the server-only archive writes. **Never expose secrets with a `VITE_` prefix.**
@@ -94,7 +94,7 @@ file in [`supabase/migrations/`](supabase/migrations/) to that project in order,
 then run the check with its service-role or secret key:
 
 The dedicated project created for this repository is
-[SitRep Integration Test](https://supabase.com/dashboard/project/frmgpxrggucncpvxgpbg)
+[Supabase integration test project](https://supabase.com/dashboard/project/frmgpxrggucncpvxgpbg)
 (`frmgpxrggucncpvxgpbg`). All six current migrations were applied there on
 2026-11-28. Retrieve its secret key from that project's API Keys page; keep it
 out of the repository.
@@ -133,4 +133,4 @@ A little Git history transparency, powered by [Git Happens](https://github.com/C
 
 ---
 
-<p align="center"><sub>SitRep links to original publisher reporting. Headlines and summaries remain subject to their publishers' terms.</sub></p>
+<p align="center"><sub>keyevus links to original publisher reporting. Headlines and summaries remain subject to their publishers' terms.</sub></p>

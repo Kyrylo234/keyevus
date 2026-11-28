@@ -190,7 +190,7 @@ export default function VideoRenderStage() {
       data-time={elapsed.toFixed(3)}
     >
       <header className="video-stage__header">
-        <span className="video-stage__brand">SitRep</span>
+        <span className="video-stage__brand">keyevus</span>
         <span className="video-stage__eyebrow">Global briefing</span>
       </header>
       <section className="video-stage__globe" aria-label="Cinematic news globe">

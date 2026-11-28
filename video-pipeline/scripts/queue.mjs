@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { connectQueue } from "../src/queue-client.mjs";
-import { validateEditorialPlan } from "../src/editorial.mjs";
-import { validatePlan } from "../src/plan.mjs";
+import { prepareSubmission } from "../src/queue-submission.mjs";
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -23,19 +22,13 @@ if (operation === "export" && positionals.length === 1 && !fixture && !verified)
   identity = values.editor ? "editor" : "owner";
   rpc = "read_video_editorial_candidates";
 } else if (operation === "enqueue" && positionals.length === 3 && !values.editor) {
-  const inputPlan = JSON.parse(await readFile(planFile, "utf8"));
-  if (inputPlan?.testOnly === true) {
-    if (verified) throw new Error("Use --allow-test-fixture for fictional plans.");
-    const plan = validatePlan(inputPlan, { allowTestFixture: fixture });
-    args = { payload: { key: input, plan } };
-  } else {
-    if (!verified || fixture) {
-      throw new Error("Review the original publisher evidence, then submit with --sources-verified.");
-    }
-    const plan = validateEditorialPlan(inputPlan);
-    rpc = "submit_editorial_video_job";
-    args = { job_key: input, frozen_plan: plan, sources_verified: true };
-  }
+  const plan = JSON.parse(await readFile(planFile, "utf8"));
+  const submission = prepareSubmission(input, plan, {
+    allowTestFixture: fixture,
+    sourcesVerified: verified,
+  });
+  rpc = submission.name;
+  args = submission.args;
 } else if (["inspect", "approve", "reject"].includes(operation) &&
     positionals.length === 2 && !fixture && !verified && !values.editor) {
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(input)) {

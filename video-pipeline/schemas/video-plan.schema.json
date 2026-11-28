@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sitrep.local/video-plan.schema.json",
-  "title": "SitRep local video plan",
+  "title": "keyevus local video plan",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "type", "title", "asOfUtc", "voice", "scenes", "description"],

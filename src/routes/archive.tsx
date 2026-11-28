@@ -8,7 +8,7 @@ export const Route = createFileRoute("/archive")({
   validateSearch: z.object({ page: z.coerce.number().int().min(1).max(10001).catch(1) }),
   loaderDeps: ({ search }) => ({ page: search.page }),
   loader: ({ deps }) => getNewsArchivePage({ data: deps }),
-  head: () => ({ meta: [{ title: "News archive — SitRep" }] }),
+  head: () => ({ meta: [{ title: "News archive — keyevus" }] }),
   component: ArchivePage,
 });
 

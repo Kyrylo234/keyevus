@@ -1,4 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
+import { fileURLToPath } from "node:url";
+
+try {
+  process.loadEnvFile(fileURLToPath(new URL("../.env", import.meta.url)));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 
 export function queueConfig() {
   const { VIDEO_SUPABASE_URL: url, VIDEO_SUPABASE_PUBLISHABLE_KEY: key } = process.env;

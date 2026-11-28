@@ -8,7 +8,7 @@
     {
       "id": "intro",
       "kind": "intro",
-      "narration": "Here are three fictional stories for a SitRep rendering test.",
+      "narration": "Here are three fictional stories for a keyevus rendering test.",
       "camera": { "mode": "overview" }
     },
     {
@@ -32,7 +32,7 @@
     {
       "id": "outro",
       "kind": "outro",
-      "narration": "This was a fictional SitRep video pipeline test.",
+      "narration": "This was a fictional keyevus video pipeline test.",
       "camera": { "mode": "overview" }
     }
   ],

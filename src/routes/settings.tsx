@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Settings2 } from "lucide-react";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Settings — SitRep" }] }),
+  head: () => ({ meta: [{ title: "Settings — keyevus" }] }),
   component: SettingsPage,
 });
 

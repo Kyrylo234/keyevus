@@ -1,4 +1,4 @@
-# SitRep implementation context
+# keyevus implementation context
 
 This document is durable context for future coding agents. It describes the
 current implementation and the reasons that are explicit in repository
@@ -6,7 +6,7 @@ guidance or code. It is not a historical changelog.
 
 ## Product surface
 
-SitRep is a TanStack Start application with two related experiences:
+keyevus is a TanStack Start application with two related experiences:
 
 - The home route (`/`) is a live-news situation room. It loads publisher RSS
   headlines, maps safely located stories onto a client-only 3D globe, and

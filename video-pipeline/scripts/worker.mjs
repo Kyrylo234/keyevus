@@ -15,6 +15,7 @@ const pipelineDir = fileURLToPath(new URL("../", import.meta.url));
 const outputDir = path.join(pipelineDir, "output");
 const queueDir = path.join(outputDir, "queue");
 const probeFile = promisify(execFile);
+const once = process.argv.includes("--once");
 const fixtureMode = process.argv.includes("--allow-test-fixture");
 const signalController = new AbortController();
 for (const name of ["SIGINT", "SIGTERM"]) {
@@ -146,9 +147,11 @@ try {
         render,
         signal: signalController.signal,
       });
+      if (once) break;
       if (!worked) await delay(5_000, undefined, { signal: signalController.signal });
     } catch (error) {
       if (signalController.signal.aborted) break;
+      if (once) throw error;
       console.error(error.message);
       await delay(5_000, undefined, { signal: signalController.signal });
     }

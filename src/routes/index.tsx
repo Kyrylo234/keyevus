@@ -27,18 +27,18 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(publisherNewsOptions),
   pendingComponent: () => <div className="p-6 text-foreground" role="status">Loading latest available news…</div>,
   errorComponent: () => <div className="p-6 text-foreground" role="alert">News could not load. Please reload to try again.</div>,
-  notFoundComponent: () => <div className="p-6 text-foreground">SitRep page unavailable.</div>,
+  notFoundComponent: () => <div className="p-6 text-foreground">keyevus page unavailable.</div>,
   head: () => ({
     meta: [
-      { title: "SitRep — Global Situation Room" },
+      { title: "keyevus — Global Situation Room" },
       {
         name: "description",
-        content: "Explore SitRep’s globe with latest available publisher headlines, transparent location heuristics and an experimental World Tension Index.",
+        content: "Explore keyevus’s globe with latest available publisher headlines, transparent location heuristics and an experimental World Tension Index.",
       },
-      { property: "og:title", content: "SitRep — Global Situation Room" },
+      { property: "og:title", content: "keyevus — Global Situation Room" },
       {
         property: "og:description",
-        content: "Latest available publisher news on SitRep’s interactive globe, with clearly labelled demo fallback.",
+        content: "Latest available publisher news on keyevus’s interactive globe, with clearly labelled demo fallback.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -130,9 +130,9 @@ function Index() {
     <div className="briefing-dashboard flex flex-col bg-background text-foreground max-lg:h-auto! max-lg:overflow-visible!">
       <header className="briefing-header relative z-40 shrink-0 border-b">
         <div className="mx-auto flex h-[74px] w-full max-w-[1920px] items-center gap-2 px-4 sm:gap-5 sm:px-5">
-          <Link to="/" className="group flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="SitRep home">
+          <Link to="/" className="group flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="keyevus home">
             <span>
-              <span className="block font-display text-2xl font-bold leading-none sm:text-3xl">SitRep</span>
+              <span className="block font-display text-2xl font-bold leading-none sm:text-3xl">keyevus</span>
             </span>
           </Link>
 

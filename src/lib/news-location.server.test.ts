@@ -26,7 +26,7 @@ describe("server location resolution", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("GEOCODER_USER_AGENT", "SitRep test");
+    vi.stubEnv("GEOCODER_USER_AGENT", "keyevus test");
     vi.stubEnv("GEOCODER_URL", "https://geocoder.example.test/search");
     mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
     mocks.upsert.mockResolvedValue({ error: null });

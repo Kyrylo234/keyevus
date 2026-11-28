@@ -1,12 +1,15 @@
 {
-  "name": "sitrep-video-pipeline",
+  "name": "keyevus-video-pipeline",
   "private": true,
   "type": "module",
   "scripts": {
     "verify-stage": "node scripts/verify-stage.mjs",
     "render": "node scripts/render.mjs",
     "worker": "python3 scripts/worker-lock.py",
+    "sync-editorial": "cd .. && bun --env-file=.env --env-file=video-pipeline/.env video-pipeline/scripts/sync-editorial-archive.ts",
     "queue": "node scripts/queue.mjs",
+    "review": "node scripts/review.mjs",
+    "retention": "node scripts/retention.mjs",
     "import-visual": "node scripts/import-visual.mjs",
     "verify-queue": "node scripts/verify-queue.mjs",
     "test": "node --test tests/*.test.mjs"

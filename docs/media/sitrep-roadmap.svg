@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="690" viewBox="0 0 1400 690" role="img" aria-labelledby="title desc">
-  <title id="title">SitRep development roadmap</title>
+  <title id="title">keyevus development roadmap</title>
   <desc id="desc">Four phases: Live News Globe is live, Scenario Lab is in development, Historical Archive is planned, and Historical Command is a future vision.</desc>
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#9dad95" stroke-opacity=".055" stroke-width="1"/></pattern>
@@ -10,7 +10,7 @@
   <rect width="1400" height="690" rx="18" fill="url(#bg)"/>
   <rect width="1400" height="690" rx="18" fill="url(#grid)"/>
   <path d="M28 75V27H76 M1324 27H1372V75 M28 615V663H76 M1324 663H1372V615" stroke="#a6c4a6" stroke-opacity=".4" stroke-width="2" fill="none"/>
-  <text x="75" y="99" fill="#dce5d4" font-family="Arial,Helvetica,sans-serif" font-size="45" font-weight="800" letter-spacing="-1">SITREP</text>
+  <text x="75" y="99" fill="#dce5d4" font-family="Arial,Helvetica,sans-serif" font-size="45" font-weight="800" letter-spacing="-1">keyevus</text>
   <text x="77" y="131" fill="#8eab92" font-family="monospace" font-size="15" letter-spacing="3">DEVELOPMENT ROADMAP // GLOBAL INTELLIGENCE SYSTEM</text>
   <g font-family="monospace" font-size="14" text-anchor="end" fill="#a6b5a2"><text x="1325" y="89">PROJECT STATUS</text><text x="1325" y="114" fill="#b8dbc0">ACTIVE DEVELOPMENT  ●</text></g>
   <path d="M82 165H1318" stroke="#6d8870" stroke-opacity=".55"/>
@@ -89,5 +89,5 @@
   </g>
   <path d="M82 597H1318" stroke="#6d8870" stroke-opacity=".5"/>
   <text x="82" y="633" fill="#a9bda9" font-family="monospace" font-size="14" letter-spacing="1">TRACK THE WORLD  /  EXPLORE THE PAST  /  CHANGE THE STORY</text>
-  <text x="1318" y="633" fill="#7c987f" font-family="monospace" font-size="13" text-anchor="end">SITREP // ROADMAP</text>
+  <text x="1318" y="633" fill="#7c987f" font-family="monospace" font-size="13" text-anchor="end">keyevus // ROADMAP</text>
 </svg>

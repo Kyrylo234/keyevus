@@ -186,6 +186,7 @@ server.stdout.on("data", (chunk) => serverLog.push(chunk.toString()));
 server.stderr.on("data", (chunk) => serverLog.push(chunk.toString()));
 let browser;
 let capturedFrames = 0;
+let capturedFrameBytes = 0;
 try {
   let serverReady = false;
   const deadline = Date.now() + 30_000;
@@ -249,12 +250,13 @@ try {
   for (let frame = 0; frame < totalFrames; frame += 1) {
     const seconds = frame / fps;
     await page.evaluate((time) => window.__SITREP_VIDEO__.renderAt(time), seconds);
-    await page.screenshot({
+    const captured = await page.screenshot({
       path: path.join(framesDir, `${String(frame + 1).padStart(6, "0")}.jpg`),
       type: "jpeg",
       quality: 92,
       animations: "disabled",
     });
+    capturedFrameBytes += captured.byteLength;
     capturedFrames += 1;
     if (capturedFrames % 150 === 0 || capturedFrames === totalFrames)
       console.log(
@@ -373,6 +375,7 @@ try {
     video: { codec: videoStream.codec_name, frameRate: videoStream.r_frame_rate },
     browserErrors: pageErrors,
     elapsedSeconds: Number(((Date.now() - wallStarted) / 1000).toFixed(2)),
+    resources: { rendererPeakRssKiB: process.resourceUsage().maxRSS, capturedFrameBytes },
   };
   await writeFile(path.join(renderDir, "metadata.json"), `${JSON.stringify(metadata, null, 2)}\n`);
   await writeFile(

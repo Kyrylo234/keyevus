@@ -1,6 +1,8 @@
-# SitRep local video pipeline
+# keyevus local video pipeline
 
 This directory holds the local narration adapter, versioned plan contract, browser-render stage, local MP4 renderer, and foreground queue worker. Phases 0–4 have passed locally. Phase 5 rendered its first real briefing, which is ready for owner review.
+
+New renders use the keyevus wordmark. Existing MP4s and their frozen plans retain the branding from their original render.
 
 ## Repository inspection
 
@@ -188,9 +190,32 @@ An opening card and a return to the globe take two entries:
 ]
 ```
 
-The renderer derives cuts and captions from the measured narration. The plan retains the image source URL and licence for review and any publication credits. The review interface, revisions and retention workflow are Phase 6. Scheduling and publication remain separate.
+The renderer derives cuts and captions from the measured narration. The plan retains the image source URL and licence for review and any publication credits. Scheduling and publication remain separate.
 
 The first real editorial job used a disposable local Supabase archive populated by the existing Guardian RSS parser and archive row builder. The editor exported the story, the original reporting was checked, and the owner CLI submitted it with source verification. Job `5a1c8ad0-b7cb-412d-b8e8-0106fb93f8e8` reached `ready_for_review` on its first attempt. The 1,085-frame MP4 is 36.166667 seconds long, with H.264/AAC at 1080×1920 and 30 fps. FFmpeg decoded both streams without errors. The final caption and narration end at 36.150 seconds. The renderer reported 401.23 seconds elapsed. [Original reporting](https://www.theguardian.com/world/2026/nov/28/mohammad-baraka-palestinian-eu-gaza-redundancy-pay-access)
+
+## Phase 6 — local review and retention
+
+From `video-pipeline/` with the same owner credentials used by the queue CLI, run `bun run review <job-id>` on the render Mac. Open the session URL printed in the terminal. The screen shows the MP4, script, source evidence, image credits, creation time, render time, errors and review status. Approval and rejection update the queue. Publication remains separate. Keep the session URL private and stop the server with Ctrl+C when finished.
+
+To regenerate a video, open **Queue a revision**, edit the plan JSON, and submit it. A revision gets its own job ID and preserves the original plan and review state. For an editorial revision, review the sources again and update `asOfUtc` when refreshing an expired plan. The current voice contract supports changing the speed of the verified Kokoro voice.
+
+```bash
+bun run retention
+bun run retention --frame-days 7 --video-days 30 --apply
+```
+
+The first command previews eligible files. The second removes captured frames for terminal jobs after seven days and MP4s for approved or rejected jobs after 30 days. Jobs waiting for review retain their MP4s. The original plans, attribution, metadata, captions and render logs stay on disk.
+
+The visual test cut took 359.74 seconds to render. Its captured frames used about 176 MiB on disk and its MP4 about 3 MiB. New renders record the renderer process's peak RSS and the total bytes of captured frames in `metadata.json`. Peak memory across Chromium and other child processes has not been measured.
+
+## Daily production
+
+The daily Codex automation prepares one briefing at 09:00 Europe/London while the render Mac and its local Supabase stack are available. It uses the London date in the job key and keeps the plan and job ID under `output/daily/` so a repeated run can resume the same submission.
+
+`bun run sync-editorial` reads up to 60 live stories from the website archive’s last 24 hours and updates the local queue’s archive copy. The website stays the source of cached assessments and coordinates. The hosted archive is read using the website’s server-side configuration. Only the configured localhost Docker database receives writes. The pipeline’s ignored `.env` contains the local queue endpoint, its publishable key and separate sign-ins for editor, owner and worker. `VIDEO_LOCAL_ARCHIVE_CONTAINER` identifies the local Supabase database container.
+
+The agent verifies original reporting, writes the script and shot list, submits the frozen plan and runs `bun run worker --once` to process a job through the existing lock and lease. The daily run ends at `ready_for_review`. Social account connection and approval-gated publication are separate. No platform receives a video from the production run.
 
 ## Active workspace verification
 
@@ -201,7 +226,8 @@ The first real editorial job used a disposable local Supabase archive populated 
 | Website `bun run tsc --noEmit` | Passed |
 | Website `bun run build` | Passed as the first step of `verify-stage` |
 | Pipeline `bun install --frozen-lockfile` | Passed |
-| Pipeline `bun run test` | Passed, 20 tests |
+| Pipeline `bun run test` | Passed, 24 tests |
+| Phase 6 review | Chromium verified MP4 seeking and visible image credit against local Supabase. Revision, approve and reject forms passed against a disposable mock queue. Retention preview ran against the local queue. |
 | Phase 4 `bun run verify-queue --disposable-local` | Passed against local Supabase with real Auth and concurrent claims. The recovered job reached `ready_for_review`. |
 | Phase 5 editorial SQL and manual import | Passed on local Supabase. Editor export, verified owner submission and the Mac worker delivered a real briefing for owner review. |
 | Phase 5 map revision | Job `e7129876-9374-4e5b-909a-9cb961e39560` reached `ready_for_review` with a visible regional marker and cached severity. The 36.17-second MP4 decoded cleanly, and the narration WAV and caption files matched the first cut byte-for-byte. |
