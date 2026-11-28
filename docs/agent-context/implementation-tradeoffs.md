@@ -64,6 +64,19 @@ change the local analysis state. Keep the lightweight path for UI work, but
 use a dedicated Supabase-backed integration environment for release checks of
 lease, budget, and migration behavior.
 
+**Release check added:** The [dedicated-project integration script](../../scripts/check-supabase-integration.mjs)
+checks schema columns, concurrent lease claims, budgets, and durable pauses.
+The [README](../../README.md) documents the separate credentials and a
+two-instance app check. On 2026-11-28, the separate SitRep Integration Test
+project received all six migrations and passed the script. Two app processes
+using that project both returned HTTP 200; the shared cache held one snapshot
+with nine articles and a two-minute refresh deadline. Gemini was disabled
+for this app-level check. The configured app project initially lacked the
+`news_location_cache` table and map archive index. The missing location-cache
+and map-index migrations were then applied there on 2026-11-28. A service-role
+write/read check of a permanent location entry passed, its temporary row was
+deleted, and the map index was confirmed through the SQL editor.
+
 ## 4. Classification is intentionally paced at three new stories per refresh
 
 **Current choice:** [The snapshot builder](../../src/lib/publisher-news.server.ts)

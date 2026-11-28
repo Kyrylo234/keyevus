@@ -87,6 +87,37 @@ Add your own server-side credentials to `.env`. This file is ignored by Git. Loc
 
 4. **Deploy.** The first visitor triggers a shared RSS refresh; later visitors reuse the shared feed and cached classifications.
 
+### Supabase release check
+
+Use a separate, disposable Supabase project for integration checks. Apply every
+file in [`supabase/migrations/`](supabase/migrations/) to that project in order,
+then run the check with its service-role or secret key:
+
+The dedicated project created for this repository is
+[SitRep Integration Test](https://supabase.com/dashboard/project/frmgpxrggucncpvxgpbg)
+(`frmgpxrggucncpvxgpbg`). All six current migrations were applied there on
+2026-11-28. Retrieve its secret key from that project's API Keys page; keep it
+out of the repository.
+
+```sh
+SITREP_TEST_SUPABASE_URL=https://YOUR_TEST_PROJECT.supabase.co \
+SITREP_TEST_SUPABASE_SECRET_KEY=YOUR_TEST_SECRET \
+SITREP_TEST_PROJECT_ID=YOUR_TEST_PROJECT \
+npm run test:integration:supabase
+```
+
+The check verifies the required table columns and exercises concurrent feed
+and classification lease claims, batch limits, daily budget accounting, and a
+stored access pause. It temporarily changes the two singleton coordination
+rows and restores their prior values afterward. Run it only while no app is
+using the test project. The script refuses the app's configured Supabase URL
+or key, so it cannot be pointed at the current app project by accident.
+
+For a full release check, run two app instances against the same test project
+and request the globe concurrently. Confirm they share the snapshot and that
+only one refresh runs. The automated check covers the underlying atomic RPCs;
+the two-instance check also covers the app's integration with them.
+
 ---
 
 ## Git Happens

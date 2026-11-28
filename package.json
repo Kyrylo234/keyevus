@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:integration:supabase": "node scripts/check-supabase-integration.mjs",
     "test:watch": "vitest"
   },
   "overrides": {
