@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -14,10 +14,12 @@ interface SignalSliderProps {
   marks: string[];
   colorScale?: "sentiment" | "severity";
   onValueChange?: (value: number) => void;
+  onValueCommit?: (value: number) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLSpanElement>) => void;
   className?: string;
 }
 
-export function SignalSlider({ label, displayValue, ariaValueText, value, min, max, step, marks, colorScale, onValueChange, className }: SignalSliderProps) {
+export function SignalSlider({ label, displayValue, ariaValueText, value, min, max, step, marks, colorScale, onValueChange, onValueCommit, onKeyDown, className }: SignalSliderProps) {
   const position = Math.max(0, Math.min(1, (value - min) / (max - min)));
   const colorPosition = colorScale === "severity" ? 1 - position : position;
   const thumbColor = colorPosition <= 0.5
@@ -46,10 +48,14 @@ export function SignalSlider({ label, displayValue, ariaValueText, value, min, m
           onValueChange={([nextValue]) => {
             if (nextValue !== undefined) onValueChange?.(nextValue);
           }}
+          onValueCommit={([nextValue]) => {
+            if (nextValue !== undefined) onValueCommit?.(nextValue);
+          }}
+          onKeyDown={onKeyDown}
         />
       </div>
       <div className="flex justify-between gap-1 font-system text-[9px] leading-none text-muted-foreground">
-        {marks.map((mark) => <span key={mark}>{mark}</span>)}
+        {marks.map((mark) => <span key={mark} className="flex flex-col items-center gap-1"><span aria-hidden="true" className="h-1.5 w-px bg-current" />{mark}</span>)}
       </div>
     </div>
   );
