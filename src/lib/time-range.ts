@@ -1,5 +1,5 @@
 export const TIME_RANGE_STOPS = [30, 60, 24 * 60, 7 * 24 * 60, 30 * 24 * 60] as const;
-export const DEFAULT_TIME_RANGE_MINUTES = TIME_RANGE_STOPS[1];
+export const DEFAULT_TIME_RANGE_MINUTES = TIME_RANGE_STOPS[2];
 // Keep the server clamp compatible with existing ten-minute filtering callers.
 export const MIN_TIME_RANGE_MINUTES = 10;
 export const MAX_TIME_RANGE_MINUTES = TIME_RANGE_STOPS[4];
