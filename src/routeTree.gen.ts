@@ -11,11 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
-import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as ResultsIdRouteImport } from './routes/results.$id'
-import { Route as ScenariosIndexRouteImport } from './routes/scenarios.index'
-import { Route as ScenariosIdRouteImport } from './routes/scenarios.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,94 +23,40 @@ const ArchiveRoute = ArchiveRouteImport.update({
   path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ScenariosRoute = ScenariosRouteImport.update({
-  id: '/scenarios',
-  path: '/scenarios',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResultsIdRoute = ResultsIdRouteImport.update({
-  id: '/results/$id',
-  path: '/results/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScenariosIndexRoute = ScenariosIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ScenariosRoute,
-} as any)
-const ScenariosIdRoute = ScenariosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => ScenariosRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
-  '/scenarios': typeof ScenariosRouteWithChildren
   '/settings': typeof SettingsRoute
-  '/results/$id': typeof ResultsIdRoute
-  '/scenarios/$id': typeof ScenariosIdRoute
-  '/scenarios/': typeof ScenariosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
-  '/results/$id': typeof ResultsIdRoute
-  '/scenarios/$id': typeof ScenariosIdRoute
-  '/scenarios': typeof ScenariosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
-  '/scenarios': typeof ScenariosRouteWithChildren
   '/settings': typeof SettingsRoute
-  '/results/$id': typeof ResultsIdRoute
-  '/scenarios/$id': typeof ScenariosIdRoute
-  '/scenarios/': typeof ScenariosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/archive'
-    | '/scenarios'
-    | '/settings'
-    | '/results/$id'
-    | '/scenarios/$id'
-    | '/scenarios/'
+  fullPaths: '/' | '/archive' | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/archive'
-    | '/settings'
-    | '/results/$id'
-    | '/scenarios/$id'
-    | '/scenarios'
-  id:
-    | '__root__'
-    | '/'
-    | '/archive'
-    | '/scenarios'
-    | '/settings'
-    | '/results/$id'
-    | '/scenarios/$id'
-    | '/scenarios/'
+  to: '/' | '/archive' | '/settings'
+  id: '__root__' | '/' | '/archive' | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
-  ScenariosRoute: typeof ScenariosRouteWithChildren
   SettingsRoute: typeof SettingsRoute
-  ResultsIdRoute: typeof ResultsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -133,13 +75,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/scenarios': {
-      id: '/scenarios'
-      path: '/scenarios'
-      fullPath: '/scenarios'
-      preLoaderRoute: typeof ScenariosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -147,50 +82,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/results/$id': {
-      id: '/results/$id'
-      path: '/results/$id'
-      fullPath: '/results/$id'
-      preLoaderRoute: typeof ResultsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scenarios/': {
-      id: '/scenarios/'
-      path: '/'
-      fullPath: '/scenarios/'
-      preLoaderRoute: typeof ScenariosIndexRouteImport
-      parentRoute: typeof ScenariosRoute
-    }
-    '/scenarios/$id': {
-      id: '/scenarios/$id'
-      path: '/$id'
-      fullPath: '/scenarios/$id'
-      preLoaderRoute: typeof ScenariosIdRouteImport
-      parentRoute: typeof ScenariosRoute
-    }
   }
 }
-
-interface ScenariosRouteChildren {
-  ScenariosIdRoute: typeof ScenariosIdRoute
-  ScenariosIndexRoute: typeof ScenariosIndexRoute
-}
-
-const ScenariosRouteChildren: ScenariosRouteChildren = {
-  ScenariosIdRoute: ScenariosIdRoute,
-  ScenariosIndexRoute: ScenariosIndexRoute,
-}
-
-const ScenariosRouteWithChildren = ScenariosRoute._addFileChildren(
-  ScenariosRouteChildren,
-)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
-  ScenariosRoute: ScenariosRouteWithChildren,
   SettingsRoute: SettingsRoute,
-  ResultsIdRoute: ResultsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

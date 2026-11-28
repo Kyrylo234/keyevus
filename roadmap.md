@@ -3,7 +3,6 @@
 - [x] Add typed demo news fixtures and transparent filtering/tension calculations
 - [x] Build the interactive globe, hotspots and WebGL fallback
 - [x] Build the dashboard feed, location panel, filters, legend and controls
-- [x] Add the Scenario Lab placeholder and route metadata
 - [x] Test calculations and verify the complete homepage flow in the browser
 
 ## World Tension display
@@ -39,27 +38,6 @@
 - [x] Separate recent-news tension from map filters and explain its 24-hour demo window
 - [x] Verify severity and other map filters leave the tension reading unchanged
 
-## Scenario Lab
-
-- [x] Add two fictional scenarios with three linked decisions and three choices per scene
-- [x] Add deterministic weighted scoring, local session persistence and clean replay
-- [x] Build playable briefings, consequence views, final reports and browser PDF printing
-- [x] Test both complete paths, branching, replay, report contents and home navigation
-
-## Globe-led Scenario Lab
-
-- [x] Start each exercise on a calm globe and deliver timed fictional incidents with automatic camera focus
-- [x] Require reading acknowledgement before each decision and show consequences between incidents
-- [x] Add a final written situation report with a transparent deterministic rubric
-- [x] Test session transitions and scoring, then verify both stories end to end
-
-## Assessment feedback upgrade
-
-- [x] Grade priority order against scenario-specific pairwise rubrics
-- [x] Replace keyword-derived hiring-style scores with deterministic decisions and ranking scores
-- [x] Add optional AI feedback on reasoning, separate from numeric scores
-- [x] Verify scoring rules and AI feedback through the completed exercise
-
 ## GNews integration
 
 - [x] Explain provider source coverage, free-plan limits and cache usage
@@ -67,12 +45,12 @@
 - [x] Select publisher RSS feeds and a ten-minute shared refresh interval
 - [x] Add secure provider fetching with shared cache and refresh coordination
 - [x] Normalize headlines and test transparent location/scoring heuristics
-- [x] Add source status, refresh, dates, links and compact news sidebar without changing the globe or exercises
-- [x] Verify actual publisher news and preserved exercises in the browser; test failures, demo-fallback responses and refresh coordination
+- [x] Add source status, refresh, dates, links and compact news sidebar without changing the globe
+- [x] Verify actual publisher news in the browser; test failures, demo-fallback responses and refresh coordination
 
 ## Hosted news classification
 
 - [x] Add validated 15-story batches with URL/content cache, shared lock, cooldown and 60-story daily demo cap
 - [x] Add strict hosted JSON classification and verified gazetteer resolution with safe fallback and persistent error pauses
 - [x] Show actual analysis method, counts, dates and update globe clusters and independent tension values
-- [x] Test classification/cache rules and verify real hosted analysis, globe updates and preserved exercises
+- [x] Test classification/cache rules and verify real hosted analysis, globe updates

@@ -6,15 +6,12 @@ guidance or code. It is not a historical changelog.
 
 ## Product surface
 
-SitRep is a TanStack Start application with two related experiences:
+SitRep is a TanStack Start application with a live news globe and archive:
 
 - The home route (`/`) is a live-news situation room. It loads publisher RSS
   headlines, maps safely located stories onto a client-only 3D globe, and
   displays filters, a briefing panel, a news sidebar, and a recent World
   Tension reading.
-- Scenario Lab (`/scenarios`, `/scenarios/:id`) is a fictional, decision-based
-  exercise. A completed exercise has a read-only report at
-  `/results/:id`.
 - The archive route (`/archive?page=N`) reads persisted live publisher stories
   from Supabase.
 
@@ -36,8 +33,6 @@ hand.
   the SSR import graph.
 - The briefing-room image is a non-interactive backdrop. Overlay styling must
   not intercept globe interaction.
-- `src/components/scenario-lab/` contains the Scenario Lab player, globe,
-  ranking input, report fields, report view, and optional reasoning feedback.
 - `src/components/ui/` is the generated/shared shadcn-style component layer;
   prefer existing primitives before adding new ones.
 
@@ -152,34 +147,6 @@ value that identifies the deployment and provides an operator contact.
 fallback is server-only and is intentionally disabled without a configured
 User-Agent so deployments do not make unidentified public geocoder requests.
 
-### Scenario Lab
-
-Scenario definitions are data in `src/data/scenarios.ts` and typed by
-`src/types/scenario.ts`. The pure state machine in
-`src/lib/scenario-session.ts` controls briefing, timed incident delivery,
-reading acknowledgement, decisions, debriefs, report writing, and completion.
-Progress is tab-local browser storage; there is no authentication requirement.
-
-Scoring is deterministic and should remain separate from optional AI feedback:
-
-- `src/lib/scenario-scoring.ts` validates the actual decision path and
-  calculates the report.
-- `src/lib/priority-assessment.ts` grades explicit, scenario-specific
-  priority rankings.
-- `src/lib/situation-report.ts` grades the authored report using scenario
-  criteria and round-trips the existing serialized report format through
-  `src/lib/situation-report-draft.ts`.
-- Authored decisions contribute 75% of each numeric dimension and priority
-  ordering contributes 25%. Writing and AI feedback do not change numeric
-  scores.
-- `src/lib/reasoning-feedback.functions.ts` is a validated public server
-  function. Its Gemini result is optional and must be treated as untrusted
-  feedback; failures do not change deterministic scores.
-
-Use the shared `RankingList` (`src/components/scenario-lab/RankingList.tsx`)
-for sortable report priorities. It must support pointer and keyboard sensors,
-show every option initially, and preserve saved rankings.
-
 ## Repository commands
 
 Install dependencies and run the local app:
@@ -199,7 +166,7 @@ bun run build
 ```
 
 Focused tests are colocated with pure logic and key UI flows under `src/lib/`,
-`src/hooks/`, `src/components/scenario-lab/`, and `src/test/`. Add regression
+`src/hooks/`, and `src/test/`. Add regression
 coverage for behavior changes in the nearest existing test file rather than
 testing implementation details.
 
@@ -214,5 +181,5 @@ testing implementation details.
   the page to render.
 - Treat live feed text and Gemini output as untrusted input: validate, bound,
   normalize, and keep explicit fallback behavior.
-- When changing filtering, tension, scenario transitions, or scoring, update
+- When changing filtering or tension, update
   the corresponding pure regression tests.

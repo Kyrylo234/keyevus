@@ -24,29 +24,16 @@
 
 Explore global headlines using a 3D globe, map markers, news filters, and links to publisher reports.
 
-### Scenario Lab
-
-<p align="center">
-  <img src="docs/media/scenario-lab-demo.png" alt="SitRep interactive Scenario Lab demonstration" width="85%">
-</p>
-
-Create and explore decision-based scenarios. **In development.**
-
 ## Features
 
 - **Interactive news globe:** Browse headlines by geographic location and open the original publisher coverage.
 - **AI-assisted analysis:** Gemini estimates event locations, sentiment, and severity when available, with a labelled heuristic fallback.
 - **Shared news feed:** RSS refreshes and classification results are cached in Supabase for reuse across visitors.
 - **News archive:** Stores mapped headlines for future exploration; the home globe reads archived live stories matching its active time, sentiment, and severity filters instead of limiting the map to the latest feed snapshot.
-- **Scenario Lab:** Decision-based simulations and interactive stories *(in development)*.
 
 ## Roadmap
 
-<p align="center">
-  <img src="docs/media/sitrep-roadmap.svg" alt="SitRep development roadmap: live globe, Scenario Lab, historical archive and historical strategy game" width="95%">
-</p>
-
-**Planned:** Historical news exploration by date—including Cold War periods—and Gemini-driven alternate-history strategy scenarios where players make decisions as national leaders. Historical reporting and generated scenarios will be presented separately.
+**Planned:** Historical news exploration by date, including Cold War periods.
 
 ## Tech Stack
 

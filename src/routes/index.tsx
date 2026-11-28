@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowUpRight,
-  FlaskConical,
   Globe2,
   Radio,
   Settings2,
@@ -126,11 +124,6 @@ function Index() {
             <Link to="/" className="relative flex h-full items-center gap-2 border-b border-signal px-2 text-xs font-medium text-foreground sm:px-3">
               <Radio className="size-3.5 text-signal" aria-hidden="true" />
               <span>Globe</span>
-            </Link>
-            <Link to="/scenarios" className="group flex h-full items-center gap-2 border-b border-transparent px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3">
-              <FlaskConical className="size-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">Scenario Lab</span><span className="md:hidden">Lab</span>
-              <ArrowUpRight className="hidden size-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:block" aria-hidden="true" />
             </Link>
             <Link to="/archive" search={{ page: 1 }} className="flex h-full items-center border-b border-transparent px-2 text-xs text-muted-foreground hover:text-foreground sm:px-3">Archive</Link>
             <Link to="/settings" className="flex h-full items-center gap-2 border-b border-transparent px-2 text-xs text-muted-foreground hover:text-foreground sm:px-3">
