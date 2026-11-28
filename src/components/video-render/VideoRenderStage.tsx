@@ -10,6 +10,7 @@ import {
   interpolateCamera,
   validatePlan,
 } from "../../../video-pipeline/src/plan.mjs";
+import { visualAt, type Visual } from "../../../video-pipeline/src/visuals.mjs";
 import "./video-render.css";
 
 interface VideoScene {
@@ -17,6 +18,8 @@ interface VideoScene {
   kind: "intro" | "story" | "outro";
   headline?: string;
   narration: string;
+  severity?: number;
+  visuals?: Visual[];
   location?: { label: string; lat: number; lon: number };
   noLocation?: boolean;
   camera: { mode: "overview" | "focus"; zoom?: "global" | "regional" };
@@ -57,7 +60,7 @@ function sceneEvents(plan: VideoPlan): AnalyzedNewsEvent[] {
         },
         category: "Society" as const,
         sentiment: 0,
-        severity: 0.5,
+        severity: scene.severity ?? 0.5,
         occurredAt: new Date(0).toISOString(),
         articles: [
           {
@@ -92,6 +95,7 @@ export default function VideoRenderStage() {
   const [durations, setDurations] = useState<number[]>([]);
   const [sceneIndex, setSceneIndex] = useState(0);
   const [caption, setCaption] = useState("");
+  const [visual, setVisual] = useState<Visual>();
   const [captionVisible, setCaptionVisible] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const events = useMemo(() => (plan ? sceneEvents(plan) : []), [plan]);
@@ -116,13 +120,18 @@ export default function VideoRenderStage() {
 
       const cues = captionCues(scene.narration, starts[index]!, durations[index]!);
       const cue = cues.find((item) => time >= item.start && time < item.end) ?? cues.at(-1);
+      const activeVisual = visualAt(scene.visuals, cues, time);
       setSceneIndex(index);
+      setVisual(activeVisual);
       setCaption(cue?.text ?? "");
       setCaptionVisible(time < starts[index]! + durations[index]! - 0.25);
       setElapsed(time);
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
+      if (activeVisual?.kind === "image") {
+        await document.querySelector<HTMLImageElement>(".video-stage__visual img")?.decode();
+      }
     },
     [plan, durations],
   );
@@ -152,6 +161,7 @@ export default function VideoRenderStage() {
         setPlan(structuredClone(validated));
         setDurations([...sceneDurations]);
         setElapsed(0);
+        setVisual(undefined);
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
@@ -222,6 +232,18 @@ export default function VideoRenderStage() {
             <p className="video-stage__location">{scene.location?.label ?? "World update"}</p>
             <h1 className="video-stage__headline">{scene.headline}</h1>
           </div>
+        )}
+        {visual?.kind === "image" && (
+          <figure className="video-stage__visual video-stage__visual--image">
+            <img src={`/__sitrep_video_asset__/${visual.asset}`} alt={visual.label} />
+            <figcaption>
+              <strong>{visual.label}</strong>
+              <span>{visual.credit} · {visual.license}</span>
+            </figcaption>
+          </figure>
+        )}
+        {visual?.kind === "card" && (
+          <div className="video-stage__visual video-stage__visual--card">{visual.label}</div>
         )}
         {captionVisible && caption && (
           <div className="video-stage__caption-wrap">

@@ -27,6 +27,40 @@
     "testOnly": { "type": "boolean" }
   },
   "$defs": {
+    "visual": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["at", "kind"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 1 },
+            "kind": { "const": "globe" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["at", "kind", "label"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 1 },
+            "kind": { "const": "card" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 90 }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["at", "kind", "label", "asset", "credit", "license", "sourceUrl"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 1 },
+            "kind": { "const": "image" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 90 },
+            "asset": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "credit": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "license": { "enum": ["Public domain", "CC0-1.0"] },
+            "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 }
+          }
+        }
+      ]
+    },
     "source": {
       "type": "object", "additionalProperties": false,
       "required": ["publisher", "url", "publishedAt", "evidence"],
@@ -46,6 +80,7 @@
         "headline": { "type": "string", "maxLength": 140 },
         "narration": { "type": "string", "minLength": 1, "maxLength": 1200 },
         "articleId": { "type": "string", "maxLength": 300 },
+        "severity": { "type": "number", "minimum": 0, "maximum": 1 },
         "location": {
           "type": "object", "additionalProperties": false,
           "required": ["label", "lat", "lon"],
@@ -64,7 +99,11 @@
             "zoom": { "enum": ["global", "regional"] }
           }
         },
-        "sources": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/source" } }
+        "sources": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/source" } },
+        "visuals": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/visual" } }
+      },
+      "dependentSchemas": {
+        "severity": { "properties": { "kind": { "const": "story" } } }
       }
     }
   }

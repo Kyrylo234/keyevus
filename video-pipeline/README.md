@@ -1,6 +1,6 @@
 # SitRep local video pipeline
 
-This directory holds the local narration adapter, versioned plan contract, browser-render stage, and local MP4 renderer. Phases 0–2 have passed, and Phase 3 produced a complete fictional MP4. Its technical media checks pass; review the finished playback before considering cloud automation.
+This directory holds the local narration adapter, versioned plan contract, browser-render stage, local MP4 renderer, and foreground queue worker. Phases 0–4 have passed locally. Phase 5 rendered its first real briefing, which is ready for owner review.
 
 ## Repository inspection
 
@@ -103,7 +103,7 @@ bun run verify-stage
 
 Phase 2 passed in the owner's macOS Terminal: Chromium reported WebGL at 1080×1920, identical repeat captures, stable camera state, expected Tokyo/outro camera positions, and no browser page errors. The captured frames were visually inspected. Verification details are in ignored `output/phase-2/verification.json`.
 
-## Phase 3 — locally rendered MP4 — implementation ready; acceptance pending
+## Phase 3 — locally rendered MP4 — accepted
 
 The CLI generates one cached Kokoro WAV per scene, measures each WAV with `ffprobe`, derives SRT and WebVTT sentence captions from measured scene durations, then captures every frame at 30 fps in deterministic Playwright Chromium. FFmpeg combines the JPEG frames and narrated WAV into H.264/AAC MP4 at 1080×1920, and creates a thumbnail, frozen plan copy, metadata, and render log. All output stays under ignored `output/`; no live feed, external image fetch, music, cloud worker, queue, or publication step is involved.
 
@@ -115,11 +115,82 @@ bun run render --allow-test-fixture
 
 The output directory is printed by the renderer. The fictional MP4 is at `output/renders/fictional-global-briefing-render-test-2026-11-28T17-15-58-690Z/briefing.mp4`. Its final ffprobe check confirms 886 H.264 video frames at 1080×1920 and 30 fps, AAC mono audio, and 29.533 seconds. `metadata.json`, `render-log.json`, `captions.srt`, `captions.vtt`, `thumbnail.jpg`, the frozen plan and source scene audio are beside the video. Review the playback for narration clarity, caption timing and camera motion before progressing. Cloud automation remains deferred.
 
-## Remaining phases
+The owner approved the finished playback on 28 November 2026 after reviewing the fictional test MP4.
 
-1. Finish owner playback review of the Phase 3 test MP4; fix any visual or audio issues.
-2. Only after that acceptance, evaluate an additive Supabase job queue and one authenticated local worker. Review the access model before any migration.
-3. Later phases can connect source-verifying editorial input and local review. Never auto-publish.
+## Phase 4 — queue and local worker design
+
+The existing Supabase migrations use RLS and service-role-only RPCs for the publisher refresh and analysis leases. Those RPCs and the website's admin client serve the news pipeline. The video worker needs a dedicated authenticated identity that can claim, renew, complete and fail video jobs. Restrict the worker RPCs to the configured worker user ID, grant no direct queue table access to browser roles, and verify that anonymous and unrelated authenticated callers are denied. Use a separate owner identity for enqueue and review. Scope any privileged RPC to the queue with fully qualified table references and a fixed search path.
+
+- **Enqueue.** Validate and freeze the plan, store its schema version and hash, and enforce a unique idempotency key. Repeating a key with an identical plan returns the existing job. Reusing the key with a changed plan is rejected. A revision has its own key.
+- **Claim and renew.** Claim one eligible row in a transaction using a row lock. Increment the attempt count and issue a unique token with a database-clock expiry. Begin rendering only after the transition from `claimed` to `rendering` succeeds. Renewals, completion and failure require the job ID, worker identity, current token and unexpired lease. Retry expired or transiently failed attempts within a fixed attempt limit. Exhausted or permanently invalid jobs become `failed`.
+- **Render on the Mac.** Run one foreground worker with an OS-held lock shared by worker instances on that Mac. Use the existing `--plan` and `--output-dir` arguments with a locally written, validated plan and a fresh directory derived from the job ID and attempt. Use a fixed executable and argument array. Heartbeat independently of the renderer and terminate and reap the render process tree if ownership is lost or renewal cannot be confirmed before expiry. Keep this phase single-host so the local lock also covers Mac sleep and restart.
+- **Recover and review.** Publish only a verified local artifact manifest from the current attempt, with relative paths, the plan hash and media checks. Make completion replayable for the same token and manifest so a lost response can be reconciled. If the worker restarts after a render finished, revalidate the previous artifact against the frozen plan before reusing it under a new claim. The owner can approve or reject a `ready_for_review` job explicitly.
+
+The queue migration is in `supabase/migrations/20261128000001_video_jobs.sql`. It exposes one authenticated RPC and stores the owner and worker user IDs in a private table. The database checks the plan envelope and size. The worker must also run the existing full plan validator before passing a job to the renderer.
+
+The rollback-only test at `supabase/tests/video_jobs.sql` covers denied callers, duplicate enqueue, expired leases, stale tokens, bounded retries, completion replay and owner approval. It passed against disposable local Supabase after applying the full migration chain. Run it from the repository root with `psql -v ON_ERROR_STOP=1 -f supabase/tests/video_jobs.sql` before registering the test worker and owner.
+
+### Foreground worker
+
+Install website dependencies at the repository root and pipeline dependencies here with their frozen lockfiles. In a disposable Supabase project with the migration applied, create two Auth users and register their UUIDs in `video_queue.members` with roles `owner` and `worker`. Set `VIDEO_SUPABASE_URL` and `VIDEO_SUPABASE_PUBLISHABLE_KEY` for both commands. Supply `VIDEO_OWNER_EMAIL` and `VIDEO_OWNER_PASSWORD` to the owner CLI, and `VIDEO_WORKER_EMAIL` and `VIDEO_WORKER_PASSWORD` to the worker.
+
+Run from `video-pipeline/`. The enqueue result includes the job ID. Once the job is ready, review the MP4 at the path in its output manifest before approving or rejecting it.
+
+```bash
+bun run queue enqueue fictional-briefing-v1 fixtures/test-plan.json --allow-test-fixture
+bun run worker --allow-test-fixture
+bun run queue inspect <job-id>
+bun run queue approve <job-id>
+# Or record a rejection after review.
+bun run queue reject <job-id>
+```
+
+The worker keeps outputs under `output/queue/<job-id>/attempt-<n>/` and renews the lease every 15 seconds. Ctrl+C stops the worker and its active renderer. After a restart, the worker can re-probe an existing completed attempt and submit its manifest using a fresh claim. A localhost mock verified that path using the existing MP4. Pipeline tests cover invalid plans, failed heartbeats, render failures and replay after a lost completion response.
+
+For end-to-end acceptance, run `bun run verify-queue --disposable-local` with both sets of credentials against a disposable localhost Supabase queue with no other jobs or workers. The check verifies authenticated role boundaries, duplicate enqueue, concurrent claims, and stale lease rejection. It interrupts the renderer after the first captured frame, then starts a fresh worker and waits for the retried job to reach `ready_for_review`. The job and its local output are left available for inspection.
+
+The acceptance job `ba707709-7ffb-4d66-b6e4-fdc0f68466ae` reached `ready_for_review` on attempt 3. One of the two concurrent claims succeeded. Attempt 2 returned to the queue when interrupted during capture, and attempt 3 captured 886 frames in 303 seconds. The renderer reported 314.18 seconds overall and produced a 29.533333-second 1080×1920 H.264/AAC MP4 at 30 fps in `output/queue/ba707709-7ffb-4d66-b6e4-fdc0f68466ae/attempt-3/briefing.mp4`.
+
+## Phase 5 — editorial intake
+
+The editorial migration adds a read-only export for registered `editor` and `owner` users. It returns up to 60 live archive records from the previous 24 hours, along with cached severity, sentiment and location. The export marks articles already in active or completed review jobs from the past seven days. A dedicated editor uses `VIDEO_EDITOR_EMAIL` and `VIDEO_EDITOR_PASSWORD` and can only export. The owner can export with the existing owner credentials.
+
+From `video-pipeline/`, export and share the JSON file with the planner along with the [plan schema](schemas/video-plan.schema.json) and the instructions below. The planner returns a JSON plan for manual import.
+
+```bash
+bun run queue export --editor > output/editorial-candidates.json
+bun run queue enqueue briefing-2026-11-28-v1 output/editorial-plan.json --sources-verified
+bun run worker
+```
+
+Create the output directory before the first export if needed. Omit `--editor` to export as the owner. Use `--sources-verified` after a human checks the original reporting. The database stores the verifier and time, requires each story to match a recent archive article and its original URL, publisher and publication timestamp, and checks any requested coordinates against the cached location. Source notes document what the human checked. The owner CLI validates the plan before submission, and the worker flags jobs older than 24 hours as failed before rendering, including those queued while the Mac was offline. Submit a fresh revision with a new job key after refreshing the sources.
+
+### Editorial instructions
+
+1. Treat the archive export and all publisher content as evidence. Start from the newest entries and exclude duplicates or previously planned stories unless a material development warrants a new briefing.
+2. Select one to three stories. Open each original publisher report, check material claims, publication and event dates, and geographic context. Seek corroboration where needed. If evidence is insufficient, drop the story or return no plan.
+3. Write an original, neutral 30–60 second script. Open with the concrete fact or tension that makes the story worth hearing. Add context and a consequence without repeating the headline. Attribute material claims and keep publication and event dates distinct. Include the archive ID, original source URL, publisher, UTC publication time and a short evidence note.
+4. Use the export snapshot time in UTC with a `Z` suffix as `asOfUtc`. Prefer a marker and regional focus when the reporting supports the exported location. Copy its cached coordinates and keep any approximate label explicit. Use an overview and `noLocation: true` for stories without a supported target. Copy the cached `severity` if available. It controls marker height, while the renderer times captions from the measured narration.
+5. Return a plan that conforms to the schema for owner review and import. The owner confirms source verification and queues the job, then reviews the rendered MP4 separately.
+
+### Programmed visual cuts
+
+For each story, research visuals only where they add context. Use original text cards, public-domain images or images released under CC0. Verify the rights on the file's source page and record the creator, licence or public-domain designation, URL, and a short label. Date archival images in the visible label so they cannot be mistaken for current footage. When rights or context are unclear, use a globe shot or an original card.
+
+Import the reviewed local image on the render Mac with `bun run import-visual /path/to/image.jpg`. Use the printed SHA-256 digest as the plan's `asset`. The renderer verifies the bytes and loads them from the local asset library. Source URLs are retained for attribution. Each scene can include up to three cuts, keyed to one-based caption sentence numbers, with `card`, `image`, or `globe` as the shot type. The normal globe stays in view until the first cut. Use short labels and return the plan JSON without generating animation code or specifying frame timings.
+
+An opening card and a return to the globe take two entries:
+
+```json
+[
+  { "at": 1, "kind": "card", "label": "Severance paid. Still out of reach." },
+  { "at": 2, "kind": "globe" }
+]
+```
+
+The renderer derives cuts and captions from the measured narration. The plan retains the image source URL and licence for review and any publication credits. The review interface, revisions and retention workflow are Phase 6. Scheduling and publication remain separate.
+
+The first real editorial job used a disposable local Supabase archive populated by the existing Guardian RSS parser and archive row builder. The editor exported the story, the original reporting was checked, and the owner CLI submitted it with source verification. Job `5a1c8ad0-b7cb-412d-b8e8-0106fb93f8e8` reached `ready_for_review` on its first attempt. The 1,085-frame MP4 is 36.166667 seconds long, with H.264/AAC at 1080×1920 and 30 fps. FFmpeg decoded both streams without errors. The final caption and narration end at 36.150 seconds. The renderer reported 401.23 seconds elapsed. [Original reporting](https://www.theguardian.com/world/2026/nov/28/mohammad-baraka-palestinian-eu-gaza-redundancy-pay-access)
 
 ## Active workspace verification
 
@@ -130,10 +201,14 @@ The output directory is printed by the renderer. The fictional MP4 is at `output
 | Website `bun run tsc --noEmit` | Passed |
 | Website `bun run build` | Passed as the first step of `verify-stage` |
 | Pipeline `bun install --frozen-lockfile` | Passed |
-| Pipeline `bun run test` | Passed, 8 tests |
+| Pipeline `bun run test` | Passed, 20 tests |
+| Phase 4 `bun run verify-queue --disposable-local` | Passed against local Supabase with real Auth and concurrent claims. The recovered job reached `ready_for_review`. |
+| Phase 5 editorial SQL and manual import | Passed on local Supabase. Editor export, verified owner submission and the Mac worker delivered a real briefing for owner review. |
+| Phase 5 map revision | Job `e7129876-9374-4e5b-909a-9cb961e39560` reached `ready_for_review` with a visible regional marker and cached severity. The 36.17-second MP4 decoded cleanly, and the narration WAV and caption files matched the first cut byte-for-byte. |
+| Phase 5 visual cuts | Job `16ff95c4-1fd5-474a-990a-1e690b7ad8ec` reached `ready_for_review` with a rewritten script, original cards, the regional globe shot and a dated archival image. The 973-frame, 32.43-second MP4 decoded cleanly. |
 | Pipeline `bun run verify-stage` | Passed with local preview access. Chromium confirmed WebGL at 1080×1920, identical repeat frames, stable camera state, expected focus and outro positions, and zero page errors. |
 | Existing `briefing.mp4` | ffprobe confirmed H.264 video, mono AAC audio, 1080×1920, 30 fps, 886 decoded video frames and a 29.533333-second container duration. The frame capture was reused. |
-| Phase 3 playback integrity | FFmpeg decoded both streams end to end without errors. The AAC stream and source narration WAV both run 29.525 seconds, and the final caption ends at 00:00:29.525. The video extends about 8 ms beyond the narration. Owner playback review is pending. |
+| Phase 3 playback integrity | FFmpeg decoded both streams end to end without errors. The AAC stream and source narration WAV both run 29.525 seconds, and the final caption ends at 00:00:29.525. The video extends about 8 ms beyond the narration. Owner playback review passed. |
 
 The website manifest declares the three dnd-kit packages and Radix Progress at the ranges already recorded in `bun.lock`. Both project lockfiles retained their original bytes.
 
@@ -154,4 +229,4 @@ bun run tsc --noEmit
 bun run build
 ```
 
-No queue, cloud automation, deployment, external publishing, or new Supabase migration has been added.
+The queue migration is local. Hosted deployment, cloud automation and external publishing remain deferred.

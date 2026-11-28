@@ -90,6 +90,61 @@
   line-height: 0.98;
 }
 
+.video-stage__visual {
+  position: absolute;
+  z-index: 3;
+  top: 30%;
+  right: 8%;
+  bottom: 24%;
+  left: 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(154 173 181 / 40%);
+  border-radius: 7px;
+  background: #101a20;
+  pointer-events: none;
+}
+
+.video-stage__visual--image img {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+  background: #05090d;
+}
+
+.video-stage__visual--image figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding: 16px 22px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(12px, 2vw, 22px);
+}
+
+.video-stage__visual--image figcaption span {
+  color: #b9c8ce;
+}
+
+.video-stage__visual--card {
+  bottom: 33%;
+  top: 38%;
+  border-left: 6px solid #e95342;
+  padding: 5%;
+  background: #101a20;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(30px, 7vw, 78px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
 .video-stage__caption-wrap {
   position: absolute;
   z-index: 4;

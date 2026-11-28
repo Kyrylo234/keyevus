@@ -5,6 +5,10 @@
   "scripts": {
     "verify-stage": "node scripts/verify-stage.mjs",
     "render": "node scripts/render.mjs",
+    "worker": "python3 scripts/worker-lock.py",
+    "queue": "node scripts/queue.mjs",
+    "import-visual": "node scripts/import-visual.mjs",
+    "verify-queue": "node scripts/verify-queue.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

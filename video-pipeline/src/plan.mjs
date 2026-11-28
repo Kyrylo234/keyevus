@@ -1,6 +1,8 @@
+import { validateVisuals } from "./visuals.mjs";
+
 const TOP_KEYS = new Set(["schemaVersion", "type", "title", "asOfUtc", "voice", "scenes", "description", "testOnly"]);
 const VOICE_KEYS = new Set(["id", "language", "speed"]);
-const SCENE_KEYS = new Set(["id", "kind", "headline", "narration", "articleId", "location", "noLocation", "camera", "sources"]);
+const SCENE_KEYS = new Set(["id", "kind", "headline", "narration", "articleId", "location", "noLocation", "camera", "sources", "severity", "visuals"]);
 const LOCATION_KEYS = new Set(["label", "lat", "lon"]);
 const CAMERA_KEYS = new Set(["mode", "zoom"]);
 const SOURCE_KEYS = new Set(["publisher", "url", "publishedAt", "evidence"]);
@@ -40,7 +42,17 @@ export function validatePlan(plan, { allowTestFixture = false } = {}) {
     ids.add(scene.id);
     if (!["intro", "story", "outro"].includes(scene.kind)) errors.push(`${label} has an invalid kind.`);
     if (typeof scene.narration !== "string" || !scene.narration.trim() || scene.narration.length > 1200) errors.push(`${label} narration must be 1–1200 characters.`);
+    if (scene.visuals !== undefined && typeof scene.narration === "string") {
+      try {
+        validateVisuals(scene.visuals, captionCues(scene.narration, 0, 1).length);
+      } catch (error) {
+        errors.push(`${label} visuals: ${error.message}`);
+      }
+    }
     if (scene.headline !== undefined && (typeof scene.headline !== "string" || scene.headline.length > 140)) errors.push(`${label} headline must be at most 140 characters.`);
+    if (scene.severity !== undefined && (scene.kind !== "story" || !Number.isFinite(scene.severity) || scene.severity < 0 || scene.severity > 1)) {
+      errors.push(`${label} severity must be between 0 and 1 and is only supported for stories.`);
+    }
 
     if (!scene.camera || typeof scene.camera !== "object" || Array.isArray(scene.camera)) errors.push(`${label} camera instructions are required.`);
     else {

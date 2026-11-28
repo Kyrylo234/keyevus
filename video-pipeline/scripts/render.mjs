@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { validatePlan, buildTimeline } from "../src/plan.mjs";
 import { buildSrt, buildVtt, frameCount } from "../src/render-utils.mjs";
+import { loadVisualAssets } from "../src/visual-assets.mjs";
 
 const execFileAsync = promisify(execFile);
 const pipelineDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -54,6 +55,7 @@ if (
   );
 const rawPlan = JSON.parse(await readFile(planPath, "utf8"));
 const plan = structuredClone(validatePlan(rawPlan, { allowTestFixture }));
+const visualAssets = await loadVisualAssets(plan, path.join(outputRoot, "editorial-assets"));
 const slug =
   plan.title
     .toLowerCase()
@@ -210,6 +212,16 @@ try {
     launchOptions.executablePath = process.env["VIDEO_BROWSER_EXECUTABLE_PATH"];
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  await context.route(`${baseUrl}/__sitrep_video_asset__/*`, async (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-1);
+    const asset = visualAssets.get(id);
+    if (!asset) return route.fulfill({ status: 404 });
+    return route.fulfill({
+      body: asset.body,
+      contentType: asset.contentType,
+      headers: { "X-Content-Type-Options": "nosniff" },
+    });
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -217,6 +229,13 @@ try {
   await page.waitForFunction(() => window.__SITREP_VIDEO__?.isReady() === true, {
     timeout: 60_000,
   });
+  await page.evaluate(async (ids) => {
+    await Promise.all(ids.map(async (id) => {
+      const image = new Image();
+      image.src = `/__sitrep_video_asset__/${id}`;
+      await image.decode();
+    }));
+  }, [...visualAssets.keys()]);
   await page.evaluate(
     ({ renderPlan, durations }) => window.__SITREP_VIDEO__.loadPlan(renderPlan, durations),
     { renderPlan: plan, durations: sceneDurations },
