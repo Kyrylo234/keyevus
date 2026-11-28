@@ -15,10 +15,11 @@ import { calculateRecentTension, filterNewsEvents } from "@/lib/news-analysis";
 import type { SentimentFilter, TimeRange } from "@/types/news";
 import { MAX_TIME_RANGE_MINUTES } from "@/lib/time-range";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { newsMapArchiveOptions, publisherNewsOptions, publisherNewsVersionOptions } from "@/lib/publisher-news.query";
+import { newsMapArchiveOptions, newsMapArticleDetailsOptions, publisherNewsOptions, publisherNewsVersionOptions } from "@/lib/publisher-news.query";
 import { newsArticlesVersion, newsSnapshotVersion } from "@/lib/publisher-news";
 import { classifiedEvents, clusterNews, storySignals } from "@/lib/news-classification";
 import { NewsSidebar } from "@/components/world-pulse/NewsSidebar";
+import { mapCellDegrees } from "@/lib/map-aggregation";
 
 const WorldGlobe = lazy(() => import("@/components/world-pulse/WorldGlobe"));
 
@@ -93,13 +94,15 @@ function Index() {
   const [timeRange, setTimeRange] = useState<TimeRange>(MAX_TIME_RANGE_MINUTES);
   const [minimumSeverity, setMinimumSeverity] = useState(0);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [sourceLimit, setSourceLimit] = useState(50);
+  const [viewAltitude, setViewAltitude] = useState(4);
   const { data: archiveMap } = useQuery(newsMapArchiveOptions({
-    sentiment, timeRange, minimumSeverity, snapshotAt,
+    sentiment, timeRange, minimumSeverity, snapshotAt, viewAltitude,
   }));
   const archiveEvents = archiveMap?.events;
   const sourceEvents = useMemo(() => {
     const events = archiveEvents ?? (response.snapshot ? classifiedEvents(response.snapshot.articles, results) : []);
-    return clusterNews(events);
+    return archiveEvents ?? clusterNews(events);
   }, [archiveEvents, response.snapshot, results]);
 
   const filteredEvents = useMemo(
@@ -108,8 +111,21 @@ function Index() {
   );
   const tension = useMemo(() => calculateRecentTension(response.snapshot ? [...storySignals(response.snapshot.articles, results), ...(response.snapshot.unmappedSignals ?? [])] : [], snapshotAt), [response.snapshot, results, snapshotAt]);
   const selectedEvent = filteredEvents.find((event) => event.id === selectedEventId) ?? null;
+  const selectedArchiveIds = selectedEvent?.archiveArticleIds ?? [];
+  const detailsIds = selectedArchiveIds.slice(0, sourceLimit);
+  const detailQuery = useQuery({
+    ...newsMapArticleDetailsOptions(detailsIds),
+    enabled: detailsIds.length > 0,
+  });
+  const selectedDetails = selectedEvent && detailQuery.data && selectedArchiveIds.length
+    ? { ...selectedEvent, articles: detailQuery.data.articles,
+        ...(detailQuery.data.rationale ? { rationale: detailQuery.data.rationale } : {}) }
+    : selectedEvent;
 
-  const selectEvent = (eventId: string) => setSelectedEventId(eventId);
+  const selectEvent = (eventId: string) => {
+    setSourceLimit(50);
+    setSelectedEventId(eventId);
+  };
   return (
     <div className="briefing-dashboard flex flex-col bg-background text-foreground max-lg:h-auto! max-lg:overflow-visible!">
       <header className="briefing-header relative z-40 shrink-0 border-b">
@@ -159,16 +175,29 @@ function Index() {
                 ))}
               </div>
             </div>
+            {archiveMap?.truncated && (
+              <p role="status" className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-xs rounded-sm border bg-background/90 px-3 py-2 text-xs text-foreground">
+                Showing the {archiveMap.limit} newest matching map stories. Narrow the filters to see older ones.
+              </p>
+            )}
             <div className="absolute inset-0 isolate z-0">
               <ClientOnly fallback={<GlobeFallback />}>
                 <Suspense fallback={<GlobeFallback />}>
-                  <WorldGlobe sourceEvents={sourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={() => setSelectedEventId(null)} />
+                  <WorldGlobe sourceEvents={liveSourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={() => setSelectedEventId(null)} onViewAltitude={(altitude) => {
+                    if (!selectedEventId && mapCellDegrees(altitude) !== mapCellDegrees(viewAltitude)) setViewAltitude(altitude);
+                  }} />
                 </Suspense>
               </ClientOnly>
             </div>
             {selectedEvent && (
               <div className="absolute inset-x-3 bottom-3 top-auto z-30 max-h-[calc(100%-1.5rem)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[360px] sm:max-h-none">
-                <LocationPanel selectedEvent={selectedEvent} onClose={() => setSelectedEventId(null)} />
+                {selectedArchiveIds.length && !detailQuery.data
+                  ? <aside className="briefing-document flex h-full flex-col items-center justify-center gap-4 border border-report-rule bg-report-paper p-5 text-sm" role="status">
+                      <p>{detailQuery.isError ? "Source notes unavailable." : "Loading source notes…"}</p>
+                      <button type="button" className="underline" onClick={() => setSelectedEventId(null)}>Close</button>
+                    </aside>
+                  : <LocationPanel selectedEvent={selectedDetails!} onClose={() => setSelectedEventId(null)}
+                      onLoadMore={selectedArchiveIds.length > sourceLimit ? () => setSourceLimit((count) => count + 50) : undefined} />}
               </div>
             )}
         </section>

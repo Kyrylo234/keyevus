@@ -66,6 +66,7 @@ Add your own server-side credentials to `.env`. This file is ignored by Git. Loc
    - [`20261116000002_archive_authors.sql`](supabase/migrations/20261116000002_archive_authors.sql)
    - [`20261116000003_news_location_cache.sql`](supabase/migrations/20261116000003_news_location_cache.sql)
    - [`20261116000004_permanent_news_location_cache.sql`](supabase/migrations/20261116000004_permanent_news_location_cache.sql)
+   - [`20261128000000_map_archive_lookup.sql`](supabase/migrations/20261128000000_map_archive_lookup.sql)
 
    Existing projects should apply any later migrations that are not already applied.
 

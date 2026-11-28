@@ -44,4 +44,6 @@ export interface AnalyzedNewsEvent {
   analysisMethod?: "Gemini AI" | "Heuristic fallback";
   confidence?: number;
   rationale?: string;
+  /** IDs for lazily loading full source notes from the archive. */
+  archiveArticleIds?: string[];
 }

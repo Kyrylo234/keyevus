@@ -6,15 +6,19 @@ import { readNewsAnalysis } from "./news-classification.server";
 import { filterNewsEvents } from "./news-analysis";
 import type { AnalyzedNewsEvent, SentimentFilter } from "@/types/news";
 import { clampTimeRangeMinutes } from "./time-range";
+import { aggregateArchiveMapEvents } from "./map-aggregation";
+import { mapCellDegrees } from "./map-aggregation";
+import { createTimedQueryCache } from "./server-query-cache";
 
 const PAGE_SIZE = 50;
-const MAP_PAGE_SIZE = 1000;
+export const MAX_MAP_EVENTS = 500;
 
 export interface NewsMapArchiveFilters {
   sentiment: SentimentFilter;
   timeRange: number;
   minimumSeverity: number;
   snapshotAt: string;
+  viewAltitude?: number | undefined;
 }
 
 type NewsArchiveMapRow = {
@@ -203,33 +207,76 @@ export async function readNewsArchive(page: number) {
   };
 }
 
-/** Read every stored live event in the active time window without re-running analysis or geocoding. */
-export async function readNewsMapEvents(filters: NewsMapArchiveFilters) {
+/** Read a bounded, newest-first map window without re-running analysis or geocoding. */
+async function readNewsMapEventsUncached(filters: NewsMapArchiveFilters) {
   const snapshotTimestamp = Date.parse(filters.snapshotAt);
   if (!Number.isFinite(snapshotTimestamp)) throw new Error("Invalid map snapshot time");
   const oldestTimestamp = snapshotTimestamp - clampTimeRangeMinutes(filters.timeRange) * 60 * 1000;
   const { supabaseAdmin } = await import("./supabase-admin.server");
-  const rows: NewsArchiveMapRow[] = [];
-
-  for (let offset = 0; ; offset += MAP_PAGE_SIZE) {
-    const { data, error } = await supabaseAdmin.from("news_archive")
+  let query = supabaseAdmin.from("news_archive")
       .select("id,url,title,description,source,author,published_at,category,sentiment,severity,location_name,location_country,latitude,longitude,analysis_method,analysis_confidence,analysis_rationale")
       .eq("collection", "live")
       .gte("published_at", new Date(oldestTimestamp).toISOString())
       .lte("published_at", new Date(snapshotTimestamp).toISOString())
+      .gte("severity", filters.minimumSeverity)
+      .not("sentiment", "is", null)
+      .not("location_name", "is", null)
+      .not("location_country", "is", null)
+      .not("latitude", "is", null)
+      .not("longitude", "is", null)
       .order("published_at", { ascending: false })
       .order("id", { ascending: false })
-      .range(offset, offset + MAP_PAGE_SIZE - 1);
-    if (error) throw new Error("News map archive unavailable");
-    const page = (data ?? []) as NewsArchiveMapRow[];
-    rows.push(...page);
-    if (page.length < MAP_PAGE_SIZE) break;
-  }
+      .limit(MAX_MAP_EVENTS + 1);
 
-  const completeRows = rows.filter(row => archiveRowToMapEvent(row));
+  if (filters.sentiment === "positive") query = query.gt("sentiment", 0.2);
+  if (filters.sentiment === "negative") query = query.lt("sentiment", -0.2);
+  if (filters.sentiment === "neutral") query = query.gte("sentiment", -0.2).lte("sentiment", 0.2);
+
+  const { data, error } = await query;
+  if (error) throw new Error("News map archive unavailable");
+  const rows = (data ?? []) as NewsArchiveMapRow[];
+  const truncated = rows.length > MAX_MAP_EVENTS;
+  const visibleRows = rows.slice(0, MAX_MAP_EVENTS);
+
   return {
-    events: filterArchiveMapRows(completeRows, filters),
-    skippedIncomplete: rows.length - completeRows.length,
+    events: aggregateArchiveMapEvents(filterArchiveMapRows(visibleRows, filters), filters.viewAltitude ?? 4),
+    truncated,
+    limit: MAX_MAP_EVENTS,
     source: "archive" as const,
+  };
+}
+
+const cachedMapQuery = createTimedQueryCache<Awaited<ReturnType<typeof readNewsMapEventsUncached>>>(30_000, 32);
+
+export function readNewsMapEvents(filters: NewsMapArchiveFilters) {
+  const key = JSON.stringify({
+    sentiment: filters.sentiment,
+    timeRange: clampTimeRangeMinutes(filters.timeRange),
+    minimumSeverity: filters.minimumSeverity,
+    snapshotAt: filters.snapshotAt,
+    cell: mapCellDegrees(filters.viewAltitude ?? 4),
+  });
+  return cachedMapQuery(key, () => readNewsMapEventsUncached(filters));
+}
+
+/** Load full source notes only when a visitor opens a map cluster. */
+export async function readNewsMapArticleDetails(ids: string[]) {
+  if (!ids.length || ids.length > MAX_MAP_EVENTS || new Set(ids).size !== ids.length)
+    throw new Error("Invalid map story selection");
+  const { supabaseAdmin } = await import("./supabase-admin.server");
+  const { data, error } = await supabaseAdmin.from("news_archive")
+    .select("id,url,title,description,source,author,published_at,category,sentiment,severity,location_name,location_country,latitude,longitude,analysis_method,analysis_confidence,analysis_rationale")
+    .eq("collection", "live")
+    .in("id", ids);
+  if (error) throw new Error("Map story details unavailable");
+  const byId = new Map((data ?? []).map(row => [row.id, row as NewsArchiveMapRow]));
+  const events = ids.flatMap(id => {
+    const row = byId.get(id);
+    const event = row && archiveRowToMapEvent(row);
+    return event ? [event] : [];
+  });
+  return {
+    articles: events.flatMap(event => event.articles),
+    rationale: events[0]?.rationale,
   };
 }

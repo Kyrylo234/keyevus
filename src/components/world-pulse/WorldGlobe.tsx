@@ -20,6 +20,7 @@ interface WorldGlobeProps {
   newsVersion: string | null;
   onSelect: (eventId: string) => void;
   onClose: () => void;
+  onViewAltitude: (altitude: number) => void;
 }
 
 interface GlobePalette {
@@ -78,6 +79,7 @@ export default function WorldGlobe({
   newsVersion,
   onSelect,
   onClose,
+  onViewAltitude,
 }: WorldGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
@@ -96,9 +98,31 @@ export default function WorldGlobe({
   );
   const navigatingHotAreas = hotAreas.some((event) => event.id === selectedEventId);
 
+  const openEvent = (eventId: string) => {
+    const event = events.find((item) => item.id === eventId);
+    if (event?.archiveArticleIds && event.articleCount > 1 && globeRef.current) {
+      const altitude = globeRef.current.pointOfView().altitude;
+      if (altitude > 0.85) {
+        const nextAltitude = Math.max(0.8, altitude * 0.55);
+        globeRef.current.pointOfView({
+          lat: event.location.latitude,
+          lng: event.location.longitude,
+          altitude: nextAltitude,
+        }, 600);
+        onViewAltitude(nextAltitude);
+        return;
+      }
+    }
+    onSelect(eventId);
+  };
+
   const moveToNextHotArea = () => {
     const target = nextHotArea(hotAreas, selectedEventId);
     if (!target || !globeRef.current) return;
+    if (target.archiveArticleIds && target.articleCount > 1) {
+      openEvent(target.id);
+      return;
+    }
     const aspect = dimensions.height / Math.max(dimensions.width, 1);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     globeRef.current.pointOfView({
@@ -265,7 +289,7 @@ export default function WorldGlobe({
           onPointClick={(item, pointerEvent) => {
             if (!isHotspotPointerEvent(pointerEvent)) {
               lastHotspotPressAt.current = Date.now();
-              onSelect((item as AnalyzedNewsEvent).id);
+              openEvent((item as AnalyzedNewsEvent).id);
             }
           }}
           onGlobeClick={(_, pointerEvent) => {
@@ -292,16 +316,17 @@ export default function WorldGlobe({
             button.addEventListener("pointerdown", () => { lastHotspotPressAt.current = Date.now(); });
             button.addEventListener("pointerup", (pointerEvent) => {
               lastHotspotPressAt.current = Date.now();
-              selectHotspotOnPointerUp(pointerEvent, event.id, onSelect);
+              selectHotspotOnPointerUp(pointerEvent, event.id, openEvent);
             });
             button.addEventListener("click", (clickEvent) => {
               lastHotspotPressAt.current = Date.now();
               clickEvent.stopPropagation();
-              onSelect(event.id);
+              openEvent(event.id);
             });
             return button;
           }}
           onGlobeReady={() => setGlobeReady(true)}
+          onZoom={(pov) => onViewAltitude(pov.altitude)}
         />
       )}
       <div className="pointer-events-none absolute bottom-7 left-1/2 flex max-w-[calc(100%-48px)] -translate-x-1/2 items-center gap-2 rounded-sm border bg-background/90 px-3 py-2 text-center font-system text-[9px] uppercase text-muted-foreground">

@@ -13,9 +13,10 @@ import { NewsAttribution } from "./NewsAttribution";
 interface LocationPanelProps {
   selectedEvent: AnalyzedNewsEvent;
   onClose: () => void;
+  onLoadMore?: (() => void) | undefined;
 }
 
-export function LocationPanel({ selectedEvent, onClose }: LocationPanelProps) {
+export function LocationPanel({ selectedEvent, onClose, onLoadMore }: LocationPanelProps) {
   return (
     <aside className="briefing-document flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-none border border-report-rule bg-report-paper" aria-label="The Briefing">
       <div className="flex shrink-0 items-center justify-between border-b border-report-rule px-4 py-4">
@@ -102,6 +103,9 @@ export function LocationPanel({ selectedEvent, onClose }: LocationPanelProps) {
               </article>
             ))}
           </div>
+          {onLoadMore && <Button variant="outline" className="mt-3 w-full" onClick={onLoadMore}>
+            Show more source notes ({selectedEvent.articles.length} of {selectedEvent.articleCount})
+          </Button>}
           <p className="mt-3 border-t border-report-rule pt-3 text-[11px] font-medium leading-5 text-muted-foreground">
             {selectedEvent.isDemo ? "Sample sentiment and severity are illustrative. Location refers to the fictional event, not a publisher." : selectedEvent.analysisMethod === "Gemini AI" ? "Gemini assesses event impact and suggests a place name. An exact country-scoped gazetteer match supplies coordinates; uncertain places stay unpinned. AI assessments can be wrong." : "Location is inferred from an explicit country phrase in the headline and is approximate. Sentiment and severity use transparent keywords, not AI or verified analysis. Publisher origin is never used as event location."}
           </p>

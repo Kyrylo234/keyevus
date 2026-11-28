@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getNewsMapEvents } from "./news-archive.functions";
+import { getNewsMapEvents, getNewsMapArticleDetails } from "./news-archive.functions";
 import { getPublisherNews, getPublisherNewsVersion } from "./publisher-news.functions";
 import type { NewsMapArchiveFilters } from "./news-archive.server";
 
@@ -17,5 +17,12 @@ export const newsMapArchiveOptions = (filters: NewsMapArchiveFilters) => queryOp
   queryKey: ["news-map-archive", filters],
   queryFn: () => getNewsMapEvents({ data: filters }),
   staleTime: 60_000,
+  retry: false,
+});
+
+export const newsMapArticleDetailsOptions = (ids: string[]) => queryOptions({
+  queryKey: ["news-map-article-details", ids],
+  queryFn: () => getNewsMapArticleDetails({ data: { ids } }),
+  staleTime: 5 * 60_000,
   retry: false,
 });

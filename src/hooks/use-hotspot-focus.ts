@@ -3,6 +3,11 @@ import { findNewHotspot, HOTSPOT_FOCUS_HOLD_MS } from "@/lib/hotspot-focus";
 import type { AnalyzedNewsEvent } from "@/types/news";
 import { usePageActive } from "./use-page-active";
 
+function containsPendingStory(event: AnalyzedNewsEvent, candidate: AnalyzedNewsEvent): boolean {
+  const ids = new Set(event.archiveArticleIds ?? event.articles.map((article) => article.id));
+  return candidate.articles.some((article) => ids.has(article.id));
+}
+
 export function useHotspotFocus(
   sourceEvents: AnalyzedNewsEvent[],
   visibleEvents: AnalyzedNewsEvent[],
@@ -38,13 +43,13 @@ export function useHotspotFocus(
       return;
     }
     if (!pending) return;
-    if (visibleEvents.some((event) => event.id === pending.id)) setFocused(pending);
+    if (visibleEvents.some((event) => containsPendingStory(event, pending))) setFocused(pending);
     setPending(null);
   }, [enabled, selectedEventId, pageActive, pending, focused, visibleEvents]);
 
   useEffect(() => {
     if (!focused) return;
-    if (!visibleEvents.some((event) => event.id === focused.id)) {
+    if (!visibleEvents.some((event) => containsPendingStory(event, focused))) {
       setFocused(null);
       return;
     }
