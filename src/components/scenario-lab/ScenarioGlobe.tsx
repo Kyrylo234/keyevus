@@ -96,7 +96,7 @@ export default function ScenarioGlobe({ events, focusedEventId }: ScenarioGlobeP
   }
 
   return (
-    <div ref={containerRef} className="relative h-full min-h-[420px] w-full" data-scenario-globe-ready={ready || undefined}>
+    <div ref={containerRef} className="relative h-full min-h-[420px] w-full touch-none" data-scenario-globe-ready={ready || undefined}>
       {!ready && <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/35 font-system text-[10px] uppercase text-signal">Opening global monitoring…</div>}
       {webGLSupported && dimensions.width > 0 && dimensions.height > 0 && (
         <Globe

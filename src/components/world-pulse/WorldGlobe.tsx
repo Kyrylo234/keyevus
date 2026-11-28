@@ -221,7 +221,7 @@ export default function WorldGlobe({
   const rgba = (sentiment: Sentiment, alpha: number) => `rgba(${cssChannels(palette[sentiment])}, ${alpha})`;
 
   return (
-    <div ref={containerRef} className="relative h-full min-h-[420px] w-full" data-scene-ready={globeReady || undefined}>
+    <div ref={containerRef} className="relative h-full min-h-[420px] w-full touch-none" data-scene-ready={globeReady || undefined}>
       {!globeReady && <div className="absolute inset-0 z-10 bg-background/40"><GlobeLoading /></div>}
       <button type="button" onClick={moveToNextHotArea} disabled={!globeReady || hotAreas.length === 0}
         className="absolute left-4 top-4 z-20 flex max-w-[calc(100%-8rem)] items-center gap-2 rounded-sm border bg-background/90 px-3 py-2 font-system text-[10px] uppercase text-signal shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:cursor-not-allowed disabled:opacity-50 sm:left-7 sm:top-7"

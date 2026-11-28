@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 
@@ -73,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
       { title: "SitRep" },
       { name: "description", content: "See the world's mood. Test how you'd respond." },
       { name: "author", content: "SitRep" },
@@ -115,6 +115,31 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    // Trackpad pinch is delivered as a ctrl-wheel event in Chromium. Prevent its
+    // browser default while still letting the globe's wheel listener zoom the globe.
+    const preventPagePinch = (event: WheelEvent) => {
+      if (event.ctrlKey) event.preventDefault();
+    };
+    const preventSafariPinch = (event: Event) => event.preventDefault();
+    const preventZoomShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && ["+", "=", "-", "_", "0"].includes(event.key)) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("wheel", preventPagePinch, { capture: true, passive: false });
+    window.addEventListener("gesturestart", preventSafariPinch, { passive: false });
+    window.addEventListener("gesturechange", preventSafariPinch, { passive: false });
+    window.addEventListener("keydown", preventZoomShortcut, { capture: true });
+    return () => {
+      window.removeEventListener("wheel", preventPagePinch, true);
+      window.removeEventListener("gesturestart", preventSafariPinch);
+      window.removeEventListener("gesturechange", preventSafariPinch);
+      window.removeEventListener("keydown", preventZoomShortcut, true);
+    };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
