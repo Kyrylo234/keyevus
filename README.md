@@ -126,8 +126,8 @@ A little Git history transparency, powered by [Git Happens](https://github.com/C
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://git-happens-peach.vercel.app/api/charts/heatmap.svg?repo=Kyrylo234%2Fgithub-connection-check">
-    <img alt="Git Happens · Commit activity heatmap" src="https://git-happens-peach.vercel.app/api/charts/heatmap.svg?repo=Kyrylo234%2Fgithub-connection-check&theme=light" width="85%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://git-happens-peach.vercel.app/api/charts/heatmap.svg?repo=Kyrylo234%2Fkeyevus">
+    <img alt="Git Happens · Commit activity heatmap" src="https://git-happens-peach.vercel.app/api/charts/heatmap.svg?repo=Kyrylo234%2Fkeyevus&theme=light" width="85%">
   </picture>
 </p>
 
