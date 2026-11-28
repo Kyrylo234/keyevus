@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "type": "daily_briefing",
+  "title": "Fictional global briefing — render test",
+  "asOfUtc": "2026-11-28T12:00:00Z",
+  "voice": { "id": "bm_george", "language": "b", "speed": 1.05 },
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "intro",
+      "narration": "Here are three fictional stories for a SitRep rendering test.",
+      "camera": { "mode": "overview" }
+    },
+    {
+      "id": "story-london",
+      "kind": "story",
+      "headline": "Fictional climate talks open in London",
+      "narration": "In this made-up example, delegates meet in London to discuss climate resilience. No event or policy announcement in this scene is real.",
+      "location": { "label": "London, United Kingdom", "lat": 51.5074, "lon": -0.1278 },
+      "camera": { "mode": "focus", "zoom": "regional" },
+      "sources": []
+    },
+    {
+      "id": "story-tokyo",
+      "kind": "story",
+      "headline": "Sample technology forum begins in Tokyo",
+      "narration": "A second fictional scene moves the camera to Tokyo for the technology forum example. The headline, location and narration exist only to test the local renderer.",
+      "location": { "label": "Tokyo, Japan", "lat": 35.6762, "lon": 139.6503 },
+      "camera": { "mode": "focus", "zoom": "regional" },
+      "sources": []
+    },
+    {
+      "id": "outro",
+      "kind": "outro",
+      "narration": "This was a fictional SitRep video pipeline test.",
+      "camera": { "mode": "overview" }
+    }
+  ],
+  "description": "Fictional test fixture only. Do not publish.",
+  "testOnly": true
+}

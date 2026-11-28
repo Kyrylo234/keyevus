@@ -24,6 +24,15 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Local short-form video pipeline outputs and models
+/tts-env/
+/video-pipeline/.cache/
+/video-pipeline/output/
+/video-pipeline/work/
+/video-pipeline/frames/
+__pycache__/
+*.py[cod]
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sitrep.local/video-plan.schema.json",
+  "title": "SitRep local video plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "type", "title", "asOfUtc", "voice", "scenes", "description"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "type": { "const": "daily_briefing" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "asOfUtc": { "type": "string", "format": "date-time" },
+    "voice": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "language", "speed"],
+      "properties": {
+        "id": { "const": "bm_george" },
+        "language": { "const": "b" },
+        "speed": { "type": "number", "minimum": 0.75, "maximum": 1.25 }
+      }
+    },
+    "scenes": {
+      "type": "array", "minItems": 2, "maxItems": 5,
+      "items": { "$ref": "#/$defs/scene" }
+    },
+    "description": { "type": "string", "maxLength": 2000 },
+    "testOnly": { "type": "boolean" }
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["publisher", "url", "publishedAt", "evidence"],
+      "properties": {
+        "publisher": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "format": "uri", "maxLength": 2048 },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "evidence": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "scene": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "narration", "camera"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+        "kind": { "enum": ["intro", "story", "outro"] },
+        "headline": { "type": "string", "maxLength": 140 },
+        "narration": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "articleId": { "type": "string", "maxLength": 300 },
+        "location": {
+          "type": "object", "additionalProperties": false,
+          "required": ["label", "lat", "lon"],
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+            "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+          }
+        },
+        "noLocation": { "type": "boolean" },
+        "camera": {
+          "type": "object", "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": { "enum": ["overview", "focus"] },
+            "zoom": { "enum": ["global", "regional"] }
+          }
+        },
+        "sources": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/source" } }
+      }
+    }
+  }
+}

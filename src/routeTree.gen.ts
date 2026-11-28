@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as RenderVideoRouteImport } from './routes/render.video'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RenderVideoRoute = RenderVideoRouteImport.update({
+  id: '/render/video',
+  path: '/render/video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/render/video': typeof RenderVideoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/render/video': typeof RenderVideoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/render/video': typeof RenderVideoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/archive' | '/settings'
+  fullPaths: '/' | '/archive' | '/settings' | '/render/video'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/archive' | '/settings'
-  id: '__root__' | '/' | '/archive' | '/settings'
+  to: '/' | '/archive' | '/settings' | '/render/video'
+  id: '__root__' | '/' | '/archive' | '/settings' | '/render/video'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   SettingsRoute: typeof SettingsRoute
+  RenderVideoRoute: typeof RenderVideoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/render/video': {
+      id: '/render/video'
+      path: '/render/video'
+      fullPath: '/render/video'
+      preLoaderRoute: typeof RenderVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   SettingsRoute: SettingsRoute,
+  RenderVideoRoute: RenderVideoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

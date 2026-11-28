@@ -1,0 +1,124 @@
+.video-stage-loading {
+  width: 100vw;
+  height: 100dvh;
+  background: #05090d;
+}
+
+.video-stage {
+  position: relative;
+  display: flex;
+  width: 100vw;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  background: #05090d;
+  color: #f5f5f3;
+}
+
+.video-stage__header,
+.video-stage__footer {
+  z-index: 2;
+  display: flex;
+  flex: 0 0 10%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7%;
+}
+
+.video-stage__header {
+  padding-top: 1%;
+}
+
+.video-stage__brand {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.video-stage__eyebrow,
+.video-stage__footer {
+  color: #9aadb5;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(10px, 1.2vw, 14px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.video-stage__globe {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 80%;
+  overflow: hidden;
+}
+
+.video-stage__globe canvas {
+  display: block;
+}
+
+.video-stage__story {
+  position: absolute;
+  z-index: 3;
+  top: 5%;
+  left: 8%;
+  right: 8%;
+  pointer-events: none;
+  text-align: center;
+}
+
+.video-stage__rule {
+  width: 64px;
+  height: 2px;
+  margin: 0 auto 18px;
+  background: #e95342;
+}
+
+.video-stage__location {
+  color: #ef9c83;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(12px, 1.5vw, 18px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.video-stage__headline {
+  max-width: 900px;
+  margin: 12px auto 0;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(34px, 6vw, 68px);
+  font-weight: 700;
+  line-height: 0.98;
+}
+
+.video-stage__caption-wrap {
+  position: absolute;
+  z-index: 4;
+  right: 8%;
+  bottom: 7%;
+  left: 8%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.video-stage__caption {
+  max-width: 900px;
+  margin: 0;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 84%);
+  padding: 18px 26px;
+  font-family: Arial, sans-serif;
+  font-size: clamp(24px, 3.25vw, 38px);
+  font-weight: 600;
+  line-height: 1.24;
+  text-align: center;
+  text-shadow: 0 2px 2px #000;
+}
+
+.video-stage__frame {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border: 18px solid rgb(255 255 255 / 2.5%);
+  pointer-events: none;
+}
