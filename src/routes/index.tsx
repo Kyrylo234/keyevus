@@ -115,14 +115,14 @@ function Index() {
   return (
     <div className="briefing-dashboard flex flex-col bg-background text-foreground max-lg:h-auto! max-lg:overflow-visible!">
       <header className="briefing-header relative z-40 shrink-0 border-b">
-        <div className="mx-auto flex h-[74px] w-full max-w-[1920px] items-center gap-2 px-4 sm:gap-5 sm:px-5">
-          <Link to="/" className="group flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="SitRep home">
+        <div className="mx-auto grid w-full max-w-[1920px] grid-cols-[1fr_auto] items-center gap-x-2 px-4 pt-2 sm:flex sm:h-[74px] sm:gap-5 sm:px-5 sm:pt-0">
+          <Link to="/" className="group flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="keyevus home">
             <span>
-              <span className="block font-display text-2xl font-bold leading-none sm:text-3xl">SitRep</span>
+              <span className="block font-display text-2xl font-bold leading-none sm:text-3xl">keyevus</span>
             </span>
           </Link>
 
-          <nav className="flex h-full items-center gap-1 sm:ml-6" aria-label="Primary navigation">
+          <nav className="col-span-2 row-start-2 flex h-10 min-w-0 items-center gap-1 sm:ml-6 sm:h-full" aria-label="Primary navigation">
             <Link to="/" className="relative flex h-full items-center gap-2 border-b border-signal px-2 text-xs font-medium text-foreground sm:px-3">
               <Radio className="size-3.5 text-signal" aria-hidden="true" />
               <span>Globe</span>
@@ -139,7 +139,7 @@ function Index() {
             </Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-4">
+          <div className="col-start-2 row-start-1 ml-auto flex items-center gap-4">
             <div className="hidden h-8 w-px bg-border sm:block" />
             <TensionIndex reading={tension.reading} eventCount={tension.eventCount} />
           </div>
@@ -153,10 +153,10 @@ function Index() {
           onSeverityChange={(value) => { setMinimumSeverity(value); setSelectedEventId(null); }} />
 
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="briefing-display relative h-[calc(100dvh-126px)] min-h-[540px] shrink-0 overflow-hidden lg:flex-1" aria-label="Interactive 3D news globe">
+        <section className="briefing-display relative h-[68dvh] min-h-[420px] lg:h-[calc(100dvh-126px)] lg:min-h-[540px] shrink-0 overflow-hidden lg:flex-1" aria-label="Interactive 3D news globe">
             <img src={briefingRoom} alt="" width={1920} height={1088} className="briefing-room-image" />
             <div className="briefing-room-shade pointer-events-none absolute inset-0" />
-            <div className="pointer-events-none absolute right-7 top-7 z-20 rounded-sm border bg-background/80 p-3">
+            <div className="pointer-events-none absolute right-3 top-3 z-20 sm:right-7 sm:top-7 rounded-sm border bg-background/80 p-3">
               <p className="mb-2 font-system text-[8px] uppercase tracking-[0.15em] text-muted-foreground">Sentiment</p>
               <div className="space-y-1.5">
                 {(["positive", "neutral", "negative"] as const).map((item) => (

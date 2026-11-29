@@ -291,7 +291,7 @@
 }
 
 .briefing-room-shade {
-  background: var(--room-shade);
+  background: radial-gradient(ellipse at center, color-mix(in oklab, var(--charcoal-steel) 68%, transparent), var(--room-shade) 85%);
 }
 
 .briefing-display::after,

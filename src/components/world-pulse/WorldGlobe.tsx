@@ -102,15 +102,7 @@ export default function WorldGlobe({
 
   const moveToNextHotArea = () => {
     const target = nextHotArea(hotAreas, selectedEventId);
-    if (!target || !globeRef.current) return;
-    const aspect = dimensions.height / Math.max(dimensions.width, 1);
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    globeRef.current.pointOfView({
-      lat: target.location.latitude,
-      lng: target.location.longitude,
-      altitude: Math.min(4.4, 1.75 * Math.max(1, aspect * 0.78)),
-    }, reducedMotion ? 0 : 750);
-    onSelect(target.id);
+    if (target) onSelect(target.id);
   };
 
   useEffect(() => {
@@ -153,7 +145,7 @@ export default function WorldGlobe({
   useEffect(() => {
     if (!globeReady || !globeRef.current) return;
     const controls = globeRef.current.controls();
-    controls.autoRotate = autoRotate && !selectedEventId && !focusedHotspot && !touredHotArea;
+    controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && autoRotate && !selectedEventId && !focusedHotspot && !touredHotArea;
     controls.autoRotateSpeed = 0.38;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -166,25 +158,26 @@ export default function WorldGlobe({
     if (!globeReady || !globeRef.current) return;
     const aspect = dimensions.height / Math.max(dimensions.width, 1);
     const altitude = Math.min(4.4, 2.05 * Math.max(1, aspect * 0.78));
-    globeRef.current.pointOfView({ lat: 24, lng: 28, altitude }, 850);
+    globeRef.current.pointOfView({ lat: 24, lng: 28, altitude }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850);
   }, [resetToken, globeReady, dimensions.height, dimensions.width]);
 
+  const selectedLocation = events.find((event) => event.id === selectedEventId)?.location;
+  const selectedLatitude = selectedLocation?.latitude;
+  const selectedLongitude = selectedLocation?.longitude;
   useEffect(() => {
-    if (!globeReady || !globeRef.current || !selectedEventId) return;
-    const selected = events.find((event) => event.id === selectedEventId);
-    if (!selected) return;
+    if (!globeReady || !globeRef.current || selectedLatitude === undefined || selectedLongitude === undefined) return;
     const aspect = dimensions.height / Math.max(dimensions.width, 1);
     const altitude = Math.min(4.4, 1.75 * Math.max(1, aspect * 0.78));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     globeRef.current.pointOfView(
       {
-        lat: selected.location.latitude,
-        lng: selected.location.longitude,
+        lat: selectedLatitude,
+        lng: selectedLongitude,
         altitude,
       },
       reducedMotion ? 0 : 750,
     );
-  }, [selectedEventId, events, globeReady, dimensions.height, dimensions.width]);
+  }, [selectedEventId, selectedLatitude, selectedLongitude, globeReady, dimensions.height, dimensions.width]);
 
   useEffect(() => {
     if (!globeReady || !globeRef.current || !focusedHotspot || selectedEventId || !autoRotate) return;

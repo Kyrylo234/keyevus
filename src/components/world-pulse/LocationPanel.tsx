@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Layers3, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -16,29 +17,40 @@ interface LocationPanelProps {
 }
 
 export function LocationPanel({ selectedEvent, onClose }: LocationPanelProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const trigger = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
+  const lead = getPrimaryArticle(selectedEvent);
+
   return (
-    <aside className="briefing-document flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-none border border-report-rule bg-report-paper" aria-label="The Briefing">
+    <aside className="briefing-document flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-none border border-report-rule bg-report-paper" aria-label="The Briefing" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
       <div className="flex shrink-0 items-center justify-between border-b border-report-rule px-4 py-4">
         <div className="flex items-center gap-2.5">
           <Layers3 className="size-4 text-signal" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold uppercase">The Briefing</h2>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} className="size-7 rounded-sm text-muted-foreground" aria-label="Close briefing">
+        <Button ref={closeRef} variant="ghost" size="icon" onClick={onClose} className="size-7 rounded-sm text-muted-foreground" aria-label="Close briefing">
           <X className="size-4" />
         </Button>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="animate-fade-up p-4" key={selectedEvent.id}>
+        <div className="p-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500" key={selectedEvent.id}>
           <section aria-label="Situation">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-base font-bold uppercase text-signal">Situation</h4>
             <span className="font-system text-[10px] font-semibold text-muted-foreground">{selectedEvent.isDemo ? "DEMO DATA" : "PUBLISHER NEWS"}</span>
           </div>
-          <h3 className="mt-3 font-mono text-[15px] font-medium leading-7 text-balance">
-            {getPrimaryArticle(selectedEvent).title}
+          <h3 className="mt-3 text-xl font-semibold leading-tight text-balance">
+            {lead.title}
             <span className="ml-2 font-system text-[11px] font-semibold text-muted-foreground">— {selectedEvent.category}</span>
           </h3>
+          {lead.description && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{lead.description}</p>}
           </section>
 
           <section className="mt-5 border-t border-report-rule pt-3" aria-label="Assessment">

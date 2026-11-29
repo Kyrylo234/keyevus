@@ -66,6 +66,7 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimen
             {activeCount > 0 && <span className="flex size-5 items-center justify-center border border-signal/30 text-[10px]">{activeCount}</span>}
           </Button>
         </CollapsibleTrigger>
+        {!open && <p className="self-center text-xs text-muted-foreground">Last {formatTimeRange(timeRange)} · Severity ≥ {Math.round(minimumSeverity * 100)}%</p>}
       </div>
       <CollapsibleContent className="w-full min-w-0 sm:w-auto sm:max-w-[620px] sm:flex-1">
         <div className="grid grid-cols-2 items-start gap-3 border-t border-border pt-2 sm:grid-cols-[1fr_1fr_1.3fr] sm:border-t-0 sm:pt-0">
