@@ -130,10 +130,17 @@ function Index() {
     <div className="briefing-dashboard flex flex-col bg-background text-foreground max-lg:h-auto! max-lg:overflow-visible!">
       <header className="briefing-header relative z-40 shrink-0 border-b">
         <div className="mx-auto grid w-full max-w-[1920px] grid-cols-[1fr_auto] items-center gap-x-2 px-4 pt-2 sm:flex sm:h-[74px] sm:gap-5 sm:px-5 sm:pt-0">
-          <Link to="/" className="group flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="keyevus home">
-            <span>
-              <span className="block font-display text-2xl font-bold leading-none sm:text-3xl">keyevus</span>
+          <Link to="/" className="flex w-fit shrink-0 flex-col items-center gap-0.5 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label="keyevus home">
+            <span className="relative h-6 w-14 overflow-hidden sm:h-7 sm:w-16">
+              <img
+                src="/keyevus-logo.png"
+                alt=""
+                width={1536}
+                height={1024}
+                className="absolute left-1/2 top-[56%] w-[210%] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen"
+              />
             </span>
+            <span className="text-[9px] font-semibold leading-none tracking-[0.2em] text-[#f1eee8]">KEYEVUS</span>
           </Link>
 
           <nav className="col-span-2 row-start-2 flex h-10 min-w-0 items-center gap-1 sm:ml-6 sm:h-full" aria-label="Primary navigation">

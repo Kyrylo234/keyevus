@@ -31,7 +31,7 @@ export function SignalSlider({ label, displayValue, ariaValueText, value, min, m
       className={cn("min-w-0 space-y-1", colorScale && `signal-slider--${colorScale}`, className)}
       style={colorScale ? { "--scale-thumb-color": thumbColor } as CSSProperties : undefined}
     >
-      <div className="flex items-baseline justify-between gap-2 font-system text-[10px] uppercase">
+      <div className="signal-slider-heading flex items-baseline justify-between gap-2 font-system text-[10px] uppercase">
         <span className="text-muted-foreground">{label}</span>
         <span className="signal-slider-value text-right text-signal">{displayValue}</span>
       </div>
@@ -54,7 +54,7 @@ export function SignalSlider({ label, displayValue, ariaValueText, value, min, m
           onKeyDown={onKeyDown}
         />
       </div>
-      <div className="flex justify-between gap-1 font-system text-[9px] leading-none text-muted-foreground">
+      <div className="signal-slider-marks flex justify-between gap-1 font-system text-[9px] leading-none text-muted-foreground">
         {marks.map((mark) => <span key={mark} className="flex flex-col items-center gap-1"><span aria-hidden="true" className="h-1.5 w-px bg-current" />{mark}</span>)}
       </div>
     </div>

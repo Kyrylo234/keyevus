@@ -58,23 +58,23 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimen
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="briefing-console relative z-30 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-1.5 sm:flex-nowrap sm:px-5">
-      <div className="flex shrink-0 items-center justify-start">
+      <div className="flex shrink-0 items-center justify-start gap-2">
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="rounded-none font-system text-xs text-signal" aria-label={open ? "Collapse filters" : "Expand filters"} title={open ? "Collapse filters" : "Expand filters"}>
+          <Button variant="ghost" size="sm" className="gap-2 rounded-md border border-white/15 bg-white/5 font-system text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f1eee8] hover:bg-white/10 hover:text-white data-[state=open]:border-white/30 data-[state=open]:bg-white/10" aria-label={open ? "Collapse filters" : "Expand filters"} title={open ? "Collapse filters" : "Expand filters"}>
             {open ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}
             Filters
-            {activeCount > 0 && <span className="flex size-5 items-center justify-center border border-signal/30 text-[10px]">{activeCount}</span>}
+            {activeCount > 0 && <span className="flex size-5 items-center justify-center rounded-sm bg-white/10 text-[10px]">{activeCount}</span>}
           </Button>
         </CollapsibleTrigger>
         {!open && <p className="self-center text-xs text-muted-foreground">Last {formatTimeRange(timeRange)} · Severity ≥ {Math.round(minimumSeverity * 100)}%</p>}
       </div>
       <CollapsibleContent className="w-full min-w-0 sm:w-auto sm:max-w-[620px] sm:flex-1">
-        <div className="grid grid-cols-2 items-start gap-3 border-t border-border pt-2 sm:grid-cols-[1fr_1fr_1.3fr] sm:border-t-0 sm:pt-0">
+        <div className="grid grid-cols-2 items-start gap-3 border-t border-white/15 pt-2 sm:grid-cols-[1fr_1fr_1.3fr] sm:border-t-0 sm:pt-0">
           <div className="space-y-1">
-            <p className="font-system text-[10px] uppercase text-muted-foreground">Sentiment</p>
+            <p className="font-system text-xs uppercase text-muted-foreground">Sentiment</p>
             <Select value={sentiment} onValueChange={(value) => onSentimentChange(value as SentimentFilter)}>
-              <SelectTrigger aria-label="Filter by sentiment" className="h-8 w-full min-w-0 rounded-none border-border bg-background/40 font-system text-xs shadow-none"><SelectValue /></SelectTrigger>
-              <SelectContent>
+              <SelectTrigger aria-label="Filter by sentiment" className="h-8 w-full min-w-0 rounded-md border-white/15 bg-[#101010] text-[#f1eee8] font-system text-xs shadow-none"><SelectValue /></SelectTrigger>
+              <SelectContent className="border-white/15 bg-[#111] text-[#f1eee8]">
                 <SelectItem value="all">All sentiments</SelectItem>
                 <SelectItem value="positive"><span className="flex items-center gap-2"><SentimentDot score={0.5} /> Positive</span></SelectItem>
                 <SelectItem value="neutral"><span className="flex items-center gap-2"><SentimentDot score={0} /> Neutral</span></SelectItem>

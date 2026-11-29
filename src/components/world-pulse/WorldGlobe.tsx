@@ -102,27 +102,9 @@ export default function WorldGlobe({
   );
   const navigatingHotAreas = hotAreas.some((event) => event.id === selectedEventId);
 
-  const openEvent = (eventId: string) => {
-    const event = events.find((item) => item.id === eventId);
-    if (event?.archiveArticleIds && event.articleCount > 1 && globeRef.current) {
-      const altitude = globeRef.current.pointOfView().altitude;
-      if (altitude > 0.85) {
-        const nextAltitude = Math.max(0.8, altitude * 0.55);
-        globeRef.current.pointOfView({
-          lat: event.location.latitude,
-          lng: event.location.longitude,
-          altitude: nextAltitude,
-        }, 600);
-        onViewAltitude(nextAltitude);
-        return;
-      }
-    }
-    onSelect(eventId);
-  };
-
   const moveToNextHotArea = () => {
     const target = nextHotArea(hotAreas, selectedEventId);
-    if (target) openEvent(target.id);
+    if (target) onSelect(target.id);
   };
 
   useEffect(() => {
@@ -291,7 +273,7 @@ export default function WorldGlobe({
           onPointClick={(item, pointerEvent) => {
             if (!isHotspotPointerEvent(pointerEvent)) {
               lastHotspotPressAt.current = Date.now();
-              openEvent((item as AnalyzedNewsEvent).id);
+              onSelect((item as AnalyzedNewsEvent).id);
             }
           }}
           onGlobeClick={(_, pointerEvent) => {
@@ -318,12 +300,12 @@ export default function WorldGlobe({
             button.addEventListener("pointerdown", () => { lastHotspotPressAt.current = Date.now(); });
             button.addEventListener("pointerup", (pointerEvent) => {
               lastHotspotPressAt.current = Date.now();
-              selectHotspotOnPointerUp(pointerEvent, event.id, openEvent);
+              selectHotspotOnPointerUp(pointerEvent, event.id, onSelect);
             });
             button.addEventListener("click", (clickEvent) => {
               lastHotspotPressAt.current = Date.now();
               clickEvent.stopPropagation();
-              openEvent(event.id);
+              onSelect(event.id);
             });
             return button;
           }}

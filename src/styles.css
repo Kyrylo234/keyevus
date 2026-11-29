@@ -190,8 +190,8 @@
 .tension-earth-glow {
   inset: 16%;
   background: color-mix(in oklab, var(--tension-flame-red), var(--tension-flame-orange) var(--tension-heat));
-  box-shadow: 0 0 12px 5px color-mix(in oklab, var(--tension-flame-red), var(--tension-flame-orange) var(--tension-heat));
-  filter: blur(7px);
+  box-shadow: 0 0 7px 2px color-mix(in oklab, var(--tension-flame-red), var(--tension-flame-orange) var(--tension-heat));
+  filter: blur(5px);
   opacity: var(--tension-glow-opacity);
   transition: opacity 700ms var(--ease-out-soft), background 700ms var(--ease-out-soft), box-shadow 700ms var(--ease-out-soft);
 }
@@ -235,17 +235,12 @@
 }
 
 .briefing-header {
-  background: var(--charcoal-steel);
-  background-image: var(--bunker-grain);
-  border-top: 3px solid var(--report-rule);
-  box-shadow: var(--bunker-edge-shadow);
+  background: #000;
 }
 
 .briefing-console {
-  background: var(--charcoal-steel);
-  background-image: var(--bunker-grain);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--bunker-edge-shadow);
+  background: #000;
+  border-bottom: 1px solid #292929;
 }
 
 .briefing-document {
@@ -275,9 +270,17 @@
   box-shadow: inset 0 1px 0 var(--border);
 }
 
-.briefing-console [role="combobox"] {
-  border-radius: 0;
-  box-shadow: inset 0 1px 3px color-mix(in oklab, var(--bunker-green) 70%, transparent);
+.briefing-console .signal-slider-heading {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.briefing-console .signal-slider-marks {
+  font-size: 0.6875rem;
+}
+
+.briefing-display {
+  background: #111513;
 }
 
 .briefing-room-image {
@@ -287,6 +290,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  opacity: 0.38;
   pointer-events: none;
 }
 
@@ -298,8 +302,7 @@
   content: "";
   position: absolute;
   inset: 16px;
-  border: 2px solid var(--report-rule);
-  box-shadow: var(--bunker-edge-shadow);
+  border: 1px solid color-mix(in oklab, var(--report-rule) 48%, transparent);
   pointer-events: none;
   z-index: 1;
 }
