@@ -19,6 +19,7 @@ async function usableSnapshot(
   raw: NewsSnapshot,
   previous: NewsSnapshot | null,
 ): Promise<NewsSnapshot> {
+  raw = { ...raw, articles: raw.articles.slice(0, 100) };
   const { analyzeNewsBatch, readNewsAnalysis } = await import("./news-classification.server");
   const existing = await readNewsAnalysis(raw.articles);
   const analyzedIds = new Set(existing.results.map((result) => result.articleId));
@@ -100,11 +101,11 @@ async function fetchDevelopmentNews(): Promise<NewsResponse> {
   return developmentRefresh;
 }
 
-export async function fetchPublisherNews(): Promise<NewsResponse> {
+export async function fetchPublisherNews({ requireArchive = false } = {}): Promise<NewsResponse> {
   // Local previews have no service-role secret. Keep one in-process fetch lease there;
   // deployed traffic still requires the durable database lease below.
   if (
-    process.env["NODE_ENV"] === "development" &&
+    !requireArchive && process.env["NODE_ENV"] === "development" &&
     !process.env["SUPABASE_SECRET_KEY"] &&
     !process.env["SUPABASE_SERVICE_ROLE_KEY"]
   )
@@ -176,6 +177,14 @@ export async function fetchPublisherNews(): Promise<NewsResponse> {
         console.error("News archive cleanup failed", error);
       }
     }
+    let archiveError: string | null = null;
+    try {
+      const { archivePublisherArticles } = await import("./news-archive.server");
+      if (refreshed.snapshot) await archivePublisherArticles(refreshed.snapshot.articles);
+    } catch (error) {
+      console.error("News archive save failed", error);
+      archiveError = "Headlines fetched, but the news archive could not be saved.";
+    }
     const { error: saveError } = await supabaseAdmin
       .from("publisher_news_cache")
       .update({
@@ -191,13 +200,7 @@ export async function fetchPublisherNews(): Promise<NewsResponse> {
         stale: true,
         error: "Headlines fetched, but the shared cache could not be saved.",
       };
-    try {
-      const { archivePublisherArticles } = await import("./news-archive.server");
-      if (snapshot) await archivePublisherArticles(snapshot.articles);
-    } catch (error) {
-      console.error("News archive save failed", error);
-    }
-    return { snapshot, nextRefreshAt, stale: false, error: null };
+    return { snapshot, nextRefreshAt, stale: Boolean(requireArchive && archiveError), error: requireArchive ? archiveError : null };
   } catch {
     return {
       snapshot,

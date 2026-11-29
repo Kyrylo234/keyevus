@@ -142,8 +142,7 @@ export function parsePublisherFeed(xml: string, source: string): NewsArticle[] {
 
 export function deduplicateNews(articles: NewsArticle[]): NewsArticle[] {
   return [...new Map(articles.map((article) => [article.id, article])).values()]
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-    .slice(0, 100);
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
 
 export function headlineSeverity(title: string): number {

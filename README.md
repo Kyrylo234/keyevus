@@ -85,7 +85,17 @@ Add your own server-side credentials to `.env`. This file is ignored by Git. Loc
 
    `GEOCODER_USER_AGENT` enables the optional server-side Nominatim-compatible location fallback after local gazetteer lookup; use a descriptive value with an operator contact. `GEOCODER_URL` can override the default endpoint. Successful external coordinates are cached indefinitely and will not be refreshed automatically.
 
-4. **Deploy.** The first visitor triggers a shared RSS refresh; later visitors reuse the shared feed and cached classifications.
+4. **Deploy.** Visitors share the same RSS snapshot and database refresh lease.
+
+### Hourly news archive
+
+The GitHub Actions workflow **Refresh Keyevus news archive** calls the production site at minute 17 of every hour. It uses the same shared refresh lease as the website and records every valid article returned by the configured feeds. Articles without verified coordinates are kept in the archive. The map and shared live snapshot retain their existing location and size limits.
+
+1. Add a long random `NEWS_REFRESH_SECRET` to the Vercel project's **Production** environment and deploy this version.
+2. In the GitHub repository's **Settings → Secrets and variables → Actions**, add a repository secret named `NEWS_REFRESH_SECRET` with the same value. Add a repository variable named `NEWS_REFRESH_URL` with the production HTTPS endpoint, including `/api/news-refresh`.
+3. After this workflow reaches the default branch, run it once from **Actions** to verify the deployment and credentials. The action fails on a failed refresh and reports individual feed failures in its response. An existing valid shared snapshot can satisfy the request when another run recently refreshed it.
+
+The schedule captures items still available in the configured RSS feeds when polled. GitHub can delay scheduled jobs, and public repositories may have schedules disabled after 60 days of repository inactivity.
 
 ### Supabase release check
 

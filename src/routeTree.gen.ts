@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ApiNewsRefreshRouteImport } from './routes/api.news-refresh'
 import { Route as RenderVideoRouteImport } from './routes/render.video'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNewsRefreshRoute = ApiNewsRefreshRouteImport.update({
+  id: '/api/news-refresh',
+  path: '/api/news-refresh',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RenderVideoRoute = RenderVideoRouteImport.update({
   id: '/render/video',
   path: '/render/video',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/api/news-refresh': typeof ApiNewsRefreshRoute
   '/render/video': typeof RenderVideoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/api/news-refresh': typeof ApiNewsRefreshRoute
   '/render/video': typeof RenderVideoRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,29 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRoute
+  '/api/news-refresh': typeof ApiNewsRefreshRoute
   '/render/video': typeof RenderVideoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/archive' | '/settings' | '/render/video'
+  fullPaths:
+    '/' | '/archive' | '/settings' | '/api/news-refresh' | '/render/video'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/archive' | '/settings' | '/render/video'
-  id: '__root__' | '/' | '/archive' | '/settings' | '/render/video'
+  to: '/' | '/archive' | '/settings' | '/api/news-refresh' | '/render/video'
+  id:
+    | '__root__'
+    | '/'
+    | '/archive'
+    | '/settings'
+    | '/api/news-refresh'
+    | '/render/video'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   SettingsRoute: typeof SettingsRoute
+  ApiNewsRefreshRoute: typeof ApiNewsRefreshRoute
   RenderVideoRoute: typeof RenderVideoRoute
 }
 
@@ -92,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/news-refresh': {
+      id: '/api/news-refresh'
+      path: '/api/news-refresh'
+      fullPath: '/api/news-refresh'
+      preLoaderRoute: typeof ApiNewsRefreshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/render/video': {
       id: '/render/video'
       path: '/render/video'
@@ -106,6 +130,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   SettingsRoute: SettingsRoute,
+  ApiNewsRefreshRoute: ApiNewsRefreshRoute,
   RenderVideoRoute: RenderVideoRoute,
 }
 export const routeTree = rootRouteImport

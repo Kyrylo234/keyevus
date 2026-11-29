@@ -11,7 +11,9 @@ const article: NewsArticle = {
 describe("live archive assessments", () => {
   it("stores article text, link, impact and heuristic map location together", () => {
     const rows = archiveRows([article, { ...article, id: "https://example.com/b", title: "Markets recover" }], []);
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({ id: "https://example.com/b", latitude: null, longitude: null });
+    expect(archiveRowToMapEvent(rows[1]!)).toBeNull();
     expect(rows[0]).toMatchObject({
       id: article.id, url: article.url, title: article.title, description: "Homes flooded",
       sentiment: -0.7, severity: 0.8, location_country: "Japan", latitude: 36, longitude: 138,

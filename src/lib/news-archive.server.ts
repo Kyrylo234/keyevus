@@ -104,8 +104,9 @@ export function filterArchiveMapRows(rows: NewsArchiveMapRow[], filters: NewsMap
 }
 
 export function archiveRows(articles: NewsArticle[], results: Classification[]) {
-  return classifiedEvents(articles, results).map(event => {
-    const article = event.articles[0]!;
+  const byId = new Map(classifiedEvents(articles, results).map((event) => [event.articles[0]!.id, event]));
+  return articles.map((article) => {
+    const event = byId.get(article.id);
     return {
       id: article.id,
       url: article.url ?? article.id,
@@ -116,15 +117,15 @@ export function archiveRows(articles: NewsArticle[], results: Classification[]) 
       published_at: article.publishedAt,
       category: article.category ?? "Society",
       collection: "live",
-      sentiment: event.sentiment,
-      severity: event.severity,
-      location_name: event.location.name,
-      location_country: event.location.country,
-      latitude: event.location.latitude,
-      longitude: event.location.longitude,
-      analysis_method: event.analysisMethod ?? "Heuristic fallback",
-      analysis_confidence: event.confidence ?? null,
-      analysis_rationale: event.rationale ?? null,
+      sentiment: event?.sentiment ?? null,
+      severity: event?.severity ?? null,
+      location_name: event?.location.name ?? null,
+      location_country: event?.location.country ?? null,
+      latitude: event?.location.latitude ?? null,
+      longitude: event?.location.longitude ?? null,
+      analysis_method: event?.analysisMethod ?? null,
+      analysis_confidence: event?.confidence ?? null,
+      analysis_rationale: event?.rationale ?? null,
     };
   });
 }
@@ -133,23 +134,27 @@ export function archiveRows(articles: NewsArticle[], results: Classification[]) 
 export async function archivePublisherArticles(articles: NewsArticle[]): Promise<void> {
   if (!articles.length) return;
   const analysis = await readNewsAnalysis(articles);
-  if (analysis.error?.startsWith("Hosted analysis cache unavailable")) throw new Error("Cannot verify archive locations while analysis cache is unavailable");
+  const analysisUnavailable = Boolean(analysis.error?.startsWith("Hosted analysis cache unavailable"));
   const rows = archiveRows(articles, analysis.results);
   if (!rows.length) return;
   const { supabaseAdmin } = await import("./supabase-admin.server");
-  for (let offset = 0; offset < rows.length; offset += PAGE_SIZE) {
-    const batch = rows.slice(offset, offset + PAGE_SIZE);
-    const { error } = await supabaseAdmin.from("news_archive").upsert(batch, { onConflict: "id" });
-    if (error?.code === "PGRST204" || error?.code === "42703") {
-      // Keep headlines until the additive assessment migration is applied;
-      // the one-time reconciliation will fill the missing values afterward.
-      const legacyRows = batch.map(row => ({
-        id: row.id, url: row.url, title: row.title, description: row.description, source: row.source,
-        published_at: row.published_at, category: row.category, collection: row.collection,
-      }));
-      const { error: fallbackError } = await supabaseAdmin.from("news_archive").upsert(legacyRows, { onConflict: "id" });
-      if (fallbackError) throw new Error("News archive could not be saved");
-    } else if (error) throw new Error("News archive could not be saved");
+  const assessed = analysisUnavailable ? [] : rows.filter((row) => row.latitude !== null);
+  const historyOnly = analysisUnavailable ? rows : rows.filter((row) => row.latitude === null);
+  for (const [group, ignoreDuplicates] of [[assessed, false], [historyOnly, true]] as const) {
+    for (let offset = 0; offset < group.length; offset += PAGE_SIZE) {
+      const batch = group.slice(offset, offset + PAGE_SIZE);
+      const { error } = await supabaseAdmin.from("news_archive").upsert(batch, { onConflict: "id", ignoreDuplicates });
+      if (error?.code === "PGRST204" || error?.code === "42703") {
+        // Keep headlines until the additive assessment migration is applied;
+        // the one-time reconciliation will fill the missing values afterward.
+        const legacyRows = batch.map(row => ({
+          id: row.id, url: row.url, title: row.title, description: row.description, source: row.source,
+          published_at: row.published_at, category: row.category, collection: row.collection,
+        }));
+        const { error: fallbackError } = await supabaseAdmin.from("news_archive").upsert(legacyRows, { onConflict: "id", ignoreDuplicates });
+        if (fallbackError) throw new Error("News archive could not be saved");
+      } else if (error) throw new Error("News archive could not be saved");
+    }
   }
 }
 
@@ -173,13 +178,7 @@ export async function reconcileLiveArchive(): Promise<void> {
     }));
     const analysis = await readNewsAnalysis(articles);
     if (analysis.error?.startsWith("Hosted analysis cache unavailable")) throw new Error("Cannot verify archived locations while analysis cache is unavailable");
-    const rows = archiveRows(articles, analysis.results);
-    const located = new Set(rows.map(row => row.id));
-    const unusableIds = articles.filter(article => !located.has(article.id)).map(article => article.id);
-    if (unusableIds.length) {
-      const { error: deleteError } = await supabaseAdmin.from("news_archive").delete().eq("collection", "live").in("id", unusableIds);
-      if (deleteError) throw new Error("Could not remove unlocatable archive stories");
-    }
+    const rows = archiveRows(articles, analysis.results).filter((row) => row.latitude !== null);
     if (rows.length) {
       const { error: saveError } = await supabaseAdmin.from("news_archive").upsert(rows, { onConflict: "id" });
       if (saveError) throw new Error("Could not backfill archived story assessments; apply the archive assessment migration");

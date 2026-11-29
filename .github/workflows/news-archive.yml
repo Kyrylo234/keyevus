@@ -1,0 +1,30 @@
+name: Refresh Keyevus news archive
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keyevus-news-archive
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh production news archive
+        env:
+          NEWS_REFRESH_URL: ${{ vars.NEWS_REFRESH_URL }}
+          NEWS_REFRESH_SECRET: ${{ secrets.NEWS_REFRESH_SECRET }}
+        run: |
+          if [[ "$NEWS_REFRESH_URL" != https://* || -z "$NEWS_REFRESH_SECRET" ]]; then
+            echo "::error::Configure NEWS_REFRESH_URL and NEWS_REFRESH_SECRET before enabling this workflow."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --request POST --header "Authorization: Bearer $NEWS_REFRESH_SECRET" \
+            --url "$NEWS_REFRESH_URL"

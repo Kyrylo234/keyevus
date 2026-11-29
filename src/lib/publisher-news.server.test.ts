@@ -61,7 +61,7 @@ describe("shared publisher cache", () => {
     expect(result.snapshot?.articles.map(article => article.id)).toEqual(["https://www.ungeneva.org/en/news-media/story"]);
     expect(result.snapshot?.articles[0]?.source).toBe("UN Geneva");
   });
-  it("stores and archives only stories with a reliable map location", async () => {
+  it("archives unlocated stories while keeping the shared map limited to located stories", async () => {
     mocks.rpc.mockResolvedValue({ data: true, error: null });
     const xml =
       "<rss><channel><item><title>Flood in Japan</title><link>https://example.com/located</link><pubDate>Sun, 15 Nov 2026 10:00:00 GMT</pubDate></item><item><title>Flood in Yemen</title><link>https://example.com/yemen</link><pubDate>Sun, 15 Nov 2026 10:00:30 GMT</pubDate></item><item><title>Markets recover</title><link>https://example.com/vague</link><pubDate>Sun, 15 Nov 2026 10:01:00 GMT</pubDate></item></channel></rss>";
@@ -80,6 +80,7 @@ describe("shared publisher cache", () => {
       expect.arrayContaining([
         expect.objectContaining({ id: "https://example.com/yemen" }),
         expect.objectContaining({ id: "https://example.com/located" }),
+        expect.objectContaining({ id: "https://example.com/vague" }),
       ]),
     );
     expect(mocks.reconcile).toHaveBeenCalledOnce();
