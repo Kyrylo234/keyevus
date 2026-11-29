@@ -1,6 +1,6 @@
 import type { CaptionCue, WordTiming } from "./plan.mjs";
 
-export type ShotIcon = "warning" | "danger" | "escalation" | "conflict" | "health";
+export type ShotIcon = "warning" | "danger" | "escalation" | "conflict" | "health" | "weather" | "energy" | "economy" | "decision" | "people" | "transport";
 
 export type Visual =
   | { at: number; word?: number; icon?: ShotIcon; sound?: "tick" | "sweep"; kind: "globe" }

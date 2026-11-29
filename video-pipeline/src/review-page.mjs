@@ -1,4 +1,4 @@
-import { isMediaVisual } from "./visuals.mjs";
+import { sceneMedia } from "./visuals.mjs";
 import { imageAttribution } from "./visuals.mjs";
 
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -45,7 +45,7 @@ export function reviewPage(job, output, { token, revisionKey, message, instagram
     <h3>${html(scene.headline || scene.kind)}</h3>
     <p>${html(scene.narration)}</p>
     ${(Array.isArray(scene.sources) ? scene.sources : []).filter(Boolean).map((source) => `<p>${link(source.url, source.publisher)} <span class="muted">· ${html(date(source.publishedAt))}</span><br>${html(source.evidence)}</p>`).join("")}
-    ${(Array.isArray(scene.visuals) ? scene.visuals : []).filter(isMediaVisual).map((visual) => `<p>${html(visual.label)} · ${link(visual.sourceUrl, visual.credit)} <span class="muted">· ${html(visual.license)}</span></p>`).join("")}
+    ${sceneMedia(scene).map((visual) => `<p>${html(visual.label)} · ${link(visual.sourceUrl, visual.credit)} <span class="muted">· ${html(visual.license)}</span></p>`).join("")}
   </article>`).join("");
   const tokenField = `<input type="hidden" name="token" value="${html(token)}">`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>keyevus review</title><style>${css}</style></head><body>

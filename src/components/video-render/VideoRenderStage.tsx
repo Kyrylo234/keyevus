@@ -1,4 +1,4 @@
-import { CircleAlert, HeartPulse, Siren, Swords, TrendingUp } from "lucide-react";
+import { CircleAlert, CloudRain, Gavel, HeartPulse, Siren, Swords, TrainFront, TrendingUp, UsersRound, Wallet, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 
@@ -15,7 +15,7 @@ import {
   interpolateCamera,
   validatePlan,
 } from "../../../video-pipeline/src/plan.mjs";
-import { visualAt, visualStart, type Visual } from "../../../video-pipeline/src/visuals.mjs";
+import { visualAt, visualStart, type ShotIcon, type Visual } from "../../../video-pipeline/src/visuals.mjs";
 import { storyRoute, videoMotion, ROUTE_DRAW_SECONDS } from "../../../video-pipeline/src/video-motion.mjs";
 import "./video-render.css";
 
@@ -25,6 +25,12 @@ const SHOT_ICONS = {
   escalation: TrendingUp,
   conflict: Swords,
   health: HeartPulse,
+  weather: CloudRain,
+  energy: Zap,
+  economy: Wallet,
+  decision: Gavel,
+  people: UsersRound,
+  transport: TrainFront,
 } as const;
 
 interface VideoScene {
@@ -34,6 +40,8 @@ interface VideoScene {
   narration: string;
   severity?: number;
   visuals?: Visual[];
+  motionCues?: { at: number; word?: number; icon: ShotIcon }[];
+  portrait?: Extract<Visual, { asset: string }>;
   location?: { label: string; lat: number; lon: number };
   noLocation?: boolean;
   camera: { mode: "overview" | "focus"; zoom?: "global" | "regional" };
@@ -113,6 +121,8 @@ export default function VideoRenderStage() {
   const [route, setRoute] = useState<{ points: number[][] }[]>([]);
   const [clipFrame, setClipFrame] = useState(0);
   const [visual, setVisual] = useState<Visual>();
+  const [motionCue, setMotionCue] = useState<{ icon: ShotIcon; age: number }>();
+  const [portraitVisible, setPortraitVisible] = useState(false);
   const [captionVisible, setCaptionVisible] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [motion, setMotion] = useState(() => videoMotion(0, 0, 1));
@@ -139,6 +149,13 @@ export default function VideoRenderStage() {
       const cues = captionCues(scene.narration, starts[index]!, durations[index]!);
       const displayCues = timedCaptions(scene.narration, starts[index]!, durations[index]!, wordTimings[index]);
       const cue = displayCues.find((item) => time >= item.start && time < item.end);
+      const cuesWithKind = scene.motionCues?.map((cue) => ({ ...cue, kind: "globe" as const }));
+      const activeCue = visualAt(cuesWithKind, cues, time, wordTimings[index]);
+      const cueStart = activeCue && visualStart(activeCue, cues, wordTimings[index]);
+      const cueAge = cueStart === undefined ? Infinity : time - cueStart;
+      setMotionCue(activeCue?.icon && cueAge < 1.05 ? { icon: activeCue.icon, age: cueAge } : undefined);
+      const portraitStart = scene.portrait && visualStart(scene.portrait, cues, wordTimings[index]);
+      setPortraitVisible(portraitStart !== undefined && time >= portraitStart);
       const activeVisual = visualAt(scene.visuals, cues, time, wordTimings[index]);
       const sceneStart = starts[index]!;
       const shotStart = activeVisual ? visualStart(activeVisual, cues, wordTimings[index]) ?? sceneStart : sceneStart;
@@ -219,7 +236,11 @@ export default function VideoRenderStage() {
   const graphMax = Math.max(0, ...(graph?.bars.map(({ value }) => value) ?? [])) || 1;
   const graphProgress = isOpeningVisual ? 1 : motion.detailReveal;
   const visualReveal = isOpeningVisual ? 1 : motion.reveal;
-  const ShotIcon = visual?.icon ? SHOT_ICONS[visual.icon] : undefined;
+  const icon = motionCue?.icon ?? visual?.icon;
+  const CueIcon = icon ? SHOT_ICONS[icon] : undefined;
+  const cueProgress = motionCue ? Math.min(1, motionCue.age / 0.18) : 1;
+  const cueOpacity = motionCue
+    ? Math.min(cueProgress, (1.05 - motionCue.age) / 0.2) : visualReveal;
   const currentStoryId = scene?.kind === "story" ? scene.id : null;
   const countryHighlights = useMemo(
     () => getSelectedCountryHighlight(events, currentStoryId),
@@ -298,6 +319,15 @@ export default function VideoRenderStage() {
             <h1 className="video-stage__headline">{scene.headline}</h1>
           </div>
         )}
+        {portraitVisible && scene?.portrait && (
+          <figure className="video-stage__portrait">
+            <img src={`/__sitrep_video_asset__/${scene.portrait.asset}`} alt="" />
+            <figcaption>
+              <span className="video-stage__media-label">{scene.portrait.label}</span>
+              <span className="video-stage__media-credit">{scene.portrait.credit} · {scene.portrait.license}</span>
+            </figcaption>
+          </figure>
+        )}
         {(visual?.kind === "image" || visual?.kind === "clip") && (
           <figure className="video-stage__visual video-stage__visual--image" style={{ opacity: visualReveal, transform: `translateY(${12 * (1 - visualReveal)}px)` }}>
             <div className="video-stage__media-frame">
@@ -354,10 +384,10 @@ export default function VideoRenderStage() {
         {scene?.kind === "outro" && visual?.kind !== "card" && visual?.kind !== "image" && visual?.kind !== "clip" && (
           <div className="video-stage__wordmark" style={{ opacity: motion.finish }}>keyevus</div>
         )}
-        {ShotIcon && (
-          <span className="video-stage__shot-icon" data-shot-icon={visual?.icon}
-            aria-hidden="true" style={{ opacity: visualReveal }}>
-            <ShotIcon strokeWidth={1.9} />
+        {CueIcon && (
+          <span className="video-stage__shot-icon" data-shot-icon={icon}
+            aria-hidden="true" style={{ opacity: cueOpacity, transform: `translateY(${8 * (1 - cueProgress)}px) scale(${0.88 + 0.12 * cueProgress})` }}>
+            <CueIcon strokeWidth={1.9} />
           </span>
         )}
         {captionVisible && caption && (

@@ -38,7 +38,7 @@
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
             "sound": { "enum": ["tick", "sweep"] },
-            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "const": "globe" }
           }
         },
@@ -49,7 +49,7 @@
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
             "sound": { "enum": ["tick", "sweep"] },
-            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "const": "card" },
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
             "detail": { "type": "string", "minLength": 1, "maxLength": 70 },
@@ -83,7 +83,7 @@
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
             "sound": { "enum": ["tick", "sweep"] },
-            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "enum": ["image", "clip"] },
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
             "fact": { "type": "string", "minLength": 1, "maxLength": 52 },
@@ -138,10 +138,31 @@
           }
         },
         "sources": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/source" } },
+        "motionCues": {
+          "type": "array", "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["at", "icon"],
+            "properties": {
+              "at": { "type": "integer", "minimum": 1 },
+              "word": { "type": "integer", "minimum": 1 },
+              "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] }
+            }
+          }
+        },
+        "portrait": {
+          "allOf": [
+            { "$ref": "#/$defs/visual" },
+            { "properties": { "kind": { "const": "image" } }, "not": { "anyOf": [
+              { "required": ["fact"] }, { "required": ["icon"] }, { "required": ["sound"] }
+            ] } }
+          ]
+        },
         "visuals": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/visual" } }
       },
       "dependentSchemas": {
-        "severity": { "properties": { "kind": { "const": "story" } } }
+        "motionCues": { "properties": { "kind": { "enum": ["intro", "story"] } } },
+        "severity": { "properties": { "kind": { "const": "story" } } },
+        "portrait": { "properties": { "kind": { "const": "story" } } }
       }
     }
   }

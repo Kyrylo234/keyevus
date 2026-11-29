@@ -209,13 +209,28 @@ try {
       unit: "families", bars: [{ label: "Region A", value: 2000 }, { label: "Region B", value: 1000 }],
     },
   }];
+  plan.scenes[1].motionCues = [{ at: 1, icon: "people" }];
+  plan.scenes[1].portrait = {
+    at: 1, kind: "image", label: "Archive portrait", asset, credit: "keyevus",
+    license: "CC0-1.0", sourceUrl: "https://example.org/portrait",
+  };
   await page.evaluate(({ fixture, durations }) => {
     return window.__SITREP_VIDEO__.loadPlan(fixture, durations);
   }, { fixture: plan, durations: sceneDurations });
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(5));
+  assert.equal(await page.locator('[data-shot-icon="people"]').count(), 1);
+  const portrait = page.locator(".video-stage__portrait");
+  await portrait.locator("img").evaluate((element) => element.decode());
+  const portraitBox = await portrait.boundingBox();
+  const graphBox = await page.locator("[data-graph]").boundingBox();
+  assert.ok(portraitBox && graphBox && portraitBox.y + portraitBox.height <= graphBox.y,
+    "Keep the small portrait outside the main visual.");
   const tracks = page.locator(".video-stage__graph-track > div");
   assert.deepEqual(await tracks.evaluateAll((bars) => bars.map((bar) => bar.style.transform)), ["scaleX(1)", "scaleX(0.5)"]);
   await page.screenshot({ path: path.join(outputDir, "graph.png") });
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(5.2));
+  assert.equal(await page.locator('[data-shot-icon="people"]').count(), 0);
+  assert.equal(await page.locator("[data-graph]").count(), 1);
   assert.deepEqual(pageErrors, [], `Browser reported page errors: ${pageErrors.join("; ")}`);
 
   const result = {

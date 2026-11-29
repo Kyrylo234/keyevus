@@ -335,3 +335,33 @@
   background: #f6cb75;
   transform-origin: left center;
 }
+
+.video-stage__portrait {
+  position: absolute;
+  z-index: 3;
+  top: 20%;
+  left: 10%;
+  right: 17%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  gap: 2%;
+  margin: 0;
+  pointer-events: none;
+}
+
+.video-stage__portrait img {
+  height: 100%;
+  width: 13%;
+  object-fit: cover;
+  object-position: center 30%;
+  border: 1px solid rgb(154 173 181 / 40%);
+  border-radius: 7px;
+}
+
+.video-stage__portrait figcaption span {
+  display: block;
+  padding: 2px 6px;
+  background: #101a20;
+  overflow-wrap: anywhere;
+}

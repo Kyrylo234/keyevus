@@ -18,8 +18,8 @@ if (sharedBody) {
   const base = JSON.parse(await readFile(planA, "utf8"));
   const hook = JSON.parse(await readFile(hookFile, "utf8"));
   if (!hook || typeof hook.narration !== "string" ||
-      Object.keys(hook).some((key) => !["narration", "visuals"].includes(key))) {
-    throw new Error("An alternate hook needs narration and can replace the opening visuals.");
+      Object.keys(hook).some((key) => !["narration", "visuals", "motionCues"].includes(key))) {
+    throw new Error("An alternate hook needs narration and can replace the opening visuals and motion cues.");
   }
   const [intro, ...body] = base.scenes;
   if (intro?.kind !== "intro") throw new Error("The shared plan must start with an intro.");

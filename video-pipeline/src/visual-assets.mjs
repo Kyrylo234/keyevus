@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { lstat, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { isMediaVisual } from "./visuals.mjs";
+import { sceneMedia } from "./visuals.mjs";
 
 const exec = promisify(execFile);
 export const CLIP_FPS = 15;
@@ -54,7 +54,7 @@ export async function decodeClip(file) {
 }
 
 export async function loadVisualAssets(plan, directory) {
-  const visuals = plan.scenes.flatMap((scene) => (scene.visuals ?? []).filter(isMediaVisual));
+  const visuals = plan.scenes.flatMap((scene) => sceneMedia(scene));
   const assets = new Map();
   for (const { asset: id, kind } of visuals) {
     if (!/^[a-f0-9]{64}$/.test(id)) throw new Error("Invalid visual asset digest.");

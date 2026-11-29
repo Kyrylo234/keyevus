@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validatePlan } from "../src/plan.mjs";
 import { loadVisualAssets } from "../src/visual-assets.mjs";
-import { isMediaVisual } from "../src/visuals.mjs";
+import { sceneMedia } from "../src/visuals.mjs";
 
 const [file] = process.argv.slice(2);
 if (!file || process.argv.length !== 3) throw new Error("Usage: bun run check-plan <plan.json>");
@@ -13,7 +13,7 @@ const assets = await loadVisualAssets(plan, path.resolve(process.env.VIDEO_VISUA
 const previousUse = new Map();
 const warnings = [];
 for (const scene of plan.scenes) {
-  for (const shot of (scene.visuals ?? []).filter(isMediaVisual)) {
+  for (const shot of sceneMedia(scene)) {
     if (previousUse.has(shot.asset)) {
       warnings.push(`'${shot.label}' in ${scene.id} reuses visual from ${previousUse.get(shot.asset)}.`);
     } else {

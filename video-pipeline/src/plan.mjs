@@ -2,7 +2,7 @@ import { validateVisuals } from "./visuals.mjs";
 
 const TOP_KEYS = new Set(["schemaVersion", "type", "title", "asOfUtc", "voice", "scenes", "description", "testOnly"]);
 const VOICE_KEYS = new Set(["id", "language", "speed"]);
-const SCENE_KEYS = new Set(["id", "kind", "headline", "narration", "articleId", "location", "noLocation", "camera", "sources", "severity", "visuals"]);
+const SCENE_KEYS = new Set(["id", "kind", "headline", "narration", "articleId", "location", "noLocation", "camera", "sources", "severity", "visuals", "portrait", "motionCues"]);
 const LOCATION_KEYS = new Set(["label", "lat", "lon"]);
 const CAMERA_KEYS = new Set(["mode", "zoom"]);
 const SOURCE_KEYS = new Set(["publisher", "url", "publishedAt", "evidence"]);
@@ -48,6 +48,30 @@ export function validatePlan(plan, { allowTestFixture = false } = {}) {
         validateVisuals(scene.visuals, captionCues(scene.narration, 0, 1));
       } catch (error) {
         errors.push(`${label} visuals: ${error.message}`);
+      }
+    }
+    if (scene.motionCues !== undefined && typeof scene.narration === "string") {
+      try {
+        if (!Array.isArray(scene.motionCues) || scene.kind === "outro" ||
+            scene.motionCues.some((cue) => !cue?.icon || Object.keys(cue).some(
+              (key) => !["at", "word", "icon"].includes(key)))) {
+          throw new Error("Use sentence or word-linked icons before the sign-off.");
+        }
+        validateVisuals(scene.motionCues.map((cue) => ({ ...cue, kind: "globe" })),
+          captionCues(scene.narration, 0, 1));
+      } catch (error) {
+        errors.push(`${label} motion cues: ${error.message}`);
+      }
+    }
+    if (scene.portrait !== undefined && typeof scene.narration === "string") {
+      try {
+        if (scene.kind !== "story" || scene.portrait?.kind !== "image" ||
+            ["fact", "icon", "sound"].some((key) => Object.hasOwn(scene.portrait, key))) {
+          throw new Error("Use a still image as a secondary portrait in a story scene.");
+        }
+        validateVisuals([scene.portrait], captionCues(scene.narration, 0, 1));
+      } catch (error) {
+        errors.push(`${label} portrait: ${error.message}`);
       }
     }
     if (scene.headline !== undefined && (typeof scene.headline !== "string" || scene.headline.length > 140)) errors.push(`${label} headline must be at most 140 characters.`);

@@ -1,6 +1,6 @@
 const LICENSES = new Set(["Public domain", "CC0-1.0", "CC-BY-4.0"]);
 const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
-const ICONS = new Set(["warning", "danger", "escalation", "conflict", "health"]);
+const ICONS = new Set(["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"]);
 const MEDIA_FIELDS = ["at", "word", "icon", "sound", "kind", "label", "fact", "asset", "credit", "license", "sourceUrl", "sourceTitle", "changes"];
 export const isMediaVisual = (visual) => visual?.kind === "image" || visual?.kind === "clip";
 
@@ -93,10 +93,15 @@ export function validateVisuals(visuals, cues) {
   }
 }
 
+export function sceneMedia(scene) {
+  const visuals = Array.isArray(scene?.visuals) ? scene.visuals : [];
+  return [...visuals, scene?.portrait].filter(isMediaVisual);
+}
+
 export function imageAttribution(plan) {
   const credits = new Set();
   for (const scene of Array.isArray(plan?.scenes) ? plan.scenes : []) {
-    for (const visual of Array.isArray(scene?.visuals) ? scene.visuals : []) {
+    for (const visual of sceneMedia(scene)) {
       if (!isMediaVisual(visual) || visual.license !== "CC-BY-4.0") continue;
       credits.add(`${visual.sourceTitle} — ${visual.credit}
 ${visual.sourceUrl}

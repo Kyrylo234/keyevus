@@ -214,6 +214,16 @@ Import a reviewed local GIF directly or trim the useful portion of a GIF, WebM o
 
 When a verified visual is unavailable and the reporting supports a useful comparison or sequence, use a card with `layout: "comparison"` or `layout: "timeline"`, a short `label` and a second `detail` line. The two beats reveal in order at deterministic frame times. Use a single fact card or a map for stories without a meaningful comparison.
 
+### Visual rhythm and human stakes
+
+Use up to three independent `motionCues` per intro or story scene. For example, `[{ "at": 1, "word": 4, "icon": "weather" }, { "at": 2, "icon": "transport" }]` reveals a new icon at each spoken beat while the main visual continues. Cues last about a second. Available icons include weather, energy, economy, decision, people, transport, warning, danger, escalation, conflict and health.
+
+In the first five seconds, aim for a meaningful visual change roughly every one to two seconds when the story supports it. Alternate a main image, a motion cue, a map beat or a numeric graphic. Match each change to new information and hold faces, captions and figures long enough to read. Lead with a concrete human consequence, such as families leaving their homes or a decision that changes what people can afford. Write for the ear, use short sentences with breathing room and attribute uncertain claims. Avoid invented reactions and sensational phrasing.
+
+### Portraits of public figures
+
+When a named public figure directly drives the story, look for a cleared portrait or clip to show on their first substantive mention. Search the local visual library by exact name first, then check original file pages for public-domain, CC0 or CC BY 4.0 media. For example, use Donald Trump for a US story driven by his decision or statement, or Vladimir Putin when his role matters to a Russia story. For a country story where a recognizable leader is useful context but secondary, keep the relevant event visual as the main shot. Add one optional `portrait` per story scene using the same fields as an `image` visual, including the sentence index `at` and optional aligned `word`. The renderer places it in a small row above the main visual. Use a contextual label, such as “United States president · archive,” and avoid implying the leader took the action described. Label archive portraits clearly and preserve the source, creator and required credit.
+
 ### Narration and numeric graphics
 
 Keep the approved Qwen voice at its native pace with `voice.speed` set to `1`. Tighten the script and keep the edit moving while giving the voice room to breathe. Write one idea per sentence, using roughly 6–14 words as a guide. Use full stops between ideas and commas for natural clause breaks, then listen for breathing room at the final playback pace.
@@ -277,7 +287,9 @@ The visual test cut took 359.74 seconds to render. Its captured frames used abou
 
 ## Daily production
 
-The daily Codex automation prepares one briefing at 09:00 Europe/London while the render Mac and its local Supabase stack are available. It uses the London date in the job key and keeps the plan and job ID under `output/daily/` so a repeated run can resume the same submission.
+The Codex automation runs at 09:00 and 15:00 Europe/London while the render Mac and its local Supabase stack are available. The morning slot uses `sitrep-daily-YYYY-MM-DD` and `output/daily/YYYY-MM-DD/`. The optional afternoon slot uses `sitrep-daily-YYYY-MM-DD-pm` and the morning directory’s `pm/` subdirectory. Each slot keeps its own plan and queue receipt so a repeated run resumes the same submission.
+
+Before choosing stories, compare recent coverage records and saved plans, including cuts still in progress or awaiting approval. Match developments by who, where, when and what changed across publishers. Save a `coverage.json` beside each submitted plan with the events, main verified facts, original source links and any material change that warrants a follow-up. Use the recorded job ID to check queue status. A follow-up should lead with a change in stakes, scale, outcome or next action. The afternoon slot skips production when no new consequential story or material update qualifies. Each cut requires separate explicit approval before scheduling it for publication.
 
 The daily agent runs `bun run start-local-queue` before syncing. On macOS this opens Docker Desktop in the background if the daemon is down, starts the existing queue containers as needed, and waits for the localhost health endpoint. It reuses the configured stack and data. The Mac needs to be awake to run the local job.
 
