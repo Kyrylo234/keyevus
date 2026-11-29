@@ -12,3 +12,10 @@ playwright-report/
 __pycache__/
 *.py[cod]
 !bun.lock
+
+# Local narration references and browser test artifacts
+/.local/
+/test-results/
+
+# Local render environment may be linked from another checkout
+/tts-env

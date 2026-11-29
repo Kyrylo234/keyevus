@@ -45,7 +45,7 @@ export function validatePlan(plan, { allowTestFixture = false } = {}) {
     if (typeof scene.narration !== "string" || !scene.narration.trim() || scene.narration.length > 1200) errors.push(`${label} narration must be 1–1200 characters.`);
     if (scene.visuals !== undefined && typeof scene.narration === "string") {
       try {
-        validateVisuals(scene.visuals, captionCues(scene.narration, 0, 1).length);
+        validateVisuals(scene.visuals, captionCues(scene.narration, 0, 1));
       } catch (error) {
         errors.push(`${label} visuals: ${error.message}`);
       }
@@ -126,7 +126,7 @@ export function buildTimeline(durations) {
 }
 
 export function captionCues(text, start, duration) {
-  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(value => value.trim()).filter(Boolean) ?? [text];
+  const sentences = text.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
   const weights = sentences.map(sentence => Math.max(1, sentence.length));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   let elapsed = 0;
@@ -134,5 +134,71 @@ export function captionCues(text, start, duration) {
     const cueStart = start + elapsed;
     elapsed += duration * weights[index] / total;
     return { text: sentence, start: cueStart, end: index === sentences.length - 1 ? start + duration : start + elapsed };
+  });
+}
+
+const TIED_WORDS = /^(?:a|an|the|this|that|these|those|of|in|on|at|by|to|as|for|with|from|over|under|about|between|into|and|or|but|per|more|less)$/i;
+const NUMBER_WORD = /^(?:[£$€]?\d[\d,.]*%?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)(?:[-–]\w+)?$/i;
+
+function captionBreakScore(words, cut, target) {
+  const left = words[cut - 1];
+  const right = words[cut];
+  if (/[,:;–—]$/.test(left)) return 5 - Math.abs(cut - target);
+  if (NUMBER_WORD.test(left) || TIED_WORDS.test(left) ||
+      (TIED_WORDS.test(words[cut - 2] ?? "") && /^[\p{Lu}]/u.test(left)) ||
+      (/^[\p{Lu}]/u.test(left) && /^[\p{Lu}]/u.test(right))) {
+    return -9 - Math.abs(cut - target);
+  }
+  return -Math.abs(cut - target);
+}
+
+// Keep shot timing on sentence boundaries while displaying shorter caption beats.
+export function displayCaptionCues(sentenceCues) {
+  return sentenceCues.flatMap((cue) => {
+    const words = cue.text.split(/\s+/);
+    const duration = cue.end - cue.start;
+    const count = Math.min(Math.ceil(words.length / 11), Math.max(1, Math.floor(duration / 1.2)));
+    if (count <= 1) return [cue];
+    const cuts = [0];
+    for (let index = 1; index < count; index++) {
+      const target = Math.floor(index * words.length / count);
+      const min = Math.max(cuts.at(-1) + 2, target - 3);
+      const max = Math.min(words.length - 2 * (count - index), target + 3);
+      let best = min;
+      for (let cut = min + 1; cut <= max; cut++) {
+        if (captionBreakScore(words, cut, target) > captionBreakScore(words, best, target)) best = cut;
+      }
+      cuts.push(best);
+    }
+    cuts.push(words.length);
+    return cuts.slice(0, -1).map((first, index) => {
+      const next = cuts[index + 1];
+      return {
+        text: words.slice(first, next).join(" "),
+        start: cue.start + duration * first / words.length,
+        end: next === words.length ? cue.end : cue.start + duration * next / words.length,
+      };
+    });
+  });
+}
+
+export function timedCaptions(text, start, duration, timing = null) {
+  const sentences = captionCues(text, start, duration);
+  const phrases = displayCaptionCues(sentences);
+  const inputWords = text.trim().split(/\s+/);
+  if (!Array.isArray(timing) ||
+      phrases.map((cue) => cue.text).join(" ").split(/\s+/).join(" ") !== inputWords.join(" ")) {
+    return phrases;
+  }
+  const byIndex = new Map(timing.map((span) => [span.index, span]));
+  let index = 0;
+  return phrases.map((cue) => {
+    const words = cue.text.split(/\s+/).map((text) => {
+      const span = byIndex.get(index++);
+      return { text, start: span ? start + span.start : null, end: span ? start + span.end : null };
+    });
+    const aligned = words.filter(({ start, end }) => start !== null && end > start);
+    if (!aligned.length) return cue;
+    return { ...cue, words, start: aligned[0].start, end: aligned.at(-1).end };
   });
 }

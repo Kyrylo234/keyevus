@@ -1,17 +1,31 @@
+import { CircleAlert, HeartPulse, Siren, Swords, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 
 import earthTexture from "@/assets/earth-dark.jpg";
+import { getSelectedCountryHighlight } from "@/lib/country-highlights";
 import { getHotspotIntensity } from "@/lib/news-analysis";
 import type { AnalyzedNewsEvent } from "@/types/news";
 import {
   buildTimeline,
   captionCues,
+  timedCaptions,
+  type TimedCaption,
+  type WordTiming,
   interpolateCamera,
   validatePlan,
 } from "../../../video-pipeline/src/plan.mjs";
-import { visualAt, type Visual } from "../../../video-pipeline/src/visuals.mjs";
+import { visualAt, visualStart, type Visual } from "../../../video-pipeline/src/visuals.mjs";
+import { storyRoute, videoMotion, ROUTE_DRAW_SECONDS } from "../../../video-pipeline/src/video-motion.mjs";
 import "./video-render.css";
+
+const SHOT_ICONS = {
+  warning: CircleAlert,
+  danger: Siren,
+  escalation: TrendingUp,
+  conflict: Swords,
+  health: HeartPulse,
+} as const;
 
 interface VideoScene {
   id: string;
@@ -26,7 +40,7 @@ interface VideoScene {
 }
 
 interface VideoPlan {
-  title: string;
+  asOfUtc: string;
   testOnly?: boolean;
   scenes: VideoScene[];
 }
@@ -35,7 +49,7 @@ declare global {
   interface Window {
     __SITREP_VIDEO__?: {
       isReady(): boolean;
-      loadPlan(plan: unknown, sceneDurations: number[]): Promise<void>;
+      loadPlan(plan: unknown, sceneDurations: number[], wordTimings?: (WordTiming[] | null)[]): Promise<void>;
       renderAt(seconds: number): Promise<void>;
       getPointOfView(): { lat: number; lng: number; altitude: number } | null;
     };
@@ -94,10 +108,14 @@ export default function VideoRenderStage() {
   const [plan, setPlan] = useState<VideoPlan | null>(null);
   const [durations, setDurations] = useState<number[]>([]);
   const [sceneIndex, setSceneIndex] = useState(0);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState<TimedCaption>();
+  const [wordTimings, setWordTimings] = useState<(WordTiming[] | null)[]>([]);
+  const [route, setRoute] = useState<{ points: number[][] }[]>([]);
+  const [clipFrame, setClipFrame] = useState(0);
   const [visual, setVisual] = useState<Visual>();
   const [captionVisible, setCaptionVisible] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [motion, setMotion] = useState(() => videoMotion(0, 0, 1));
   const events = useMemo(() => (plan ? sceneEvents(plan) : []), [plan]);
 
   const renderAt = useCallback(
@@ -119,21 +137,34 @@ export default function VideoRenderStage() {
       globeRef.current.pointOfView(pov, 0);
 
       const cues = captionCues(scene.narration, starts[index]!, durations[index]!);
-      const cue = cues.find((item) => time >= item.start && time < item.end) ?? cues.at(-1);
-      const activeVisual = visualAt(scene.visuals, cues, time);
+      const displayCues = timedCaptions(scene.narration, starts[index]!, durations[index]!, wordTimings[index]);
+      const cue = displayCues.find((item) => time >= item.start && time < item.end);
+      const activeVisual = visualAt(scene.visuals, cues, time, wordTimings[index]);
+      const sceneStart = starts[index]!;
+      const shotStart = activeVisual ? visualStart(activeVisual, cues, wordTimings[index]) ?? sceneStart : sceneStart;
+      const sceneTime = time - sceneStart;
+      const prior = plan.scenes[index - 1];
+      const mapShot = !activeVisual || activeVisual.kind === "globe";
+      const points = mapShot && prior?.kind === "story" && scene.kind === "story"
+        ? storyRoute(prior.location, scene.location, sceneTime) : [];
+      setRoute(points.length ? [{ points }] : []);
+      const pulseTime = points.length ? Math.max(0, sceneTime - ROUTE_DRAW_SECONDS) : sceneTime;
+      const currentMotion = videoMotion(pulseTime, time - shotStart, durations[index]!);
+      setMotion(currentMotion);
+      if (activeVisual?.kind === "clip") setClipFrame(Math.max(0, Math.floor((time - shotStart) * 15)));
       setSceneIndex(index);
       setVisual(activeVisual);
-      setCaption(cue?.text ?? "");
+      setCaption(cue);
       setCaptionVisible(time < starts[index]! + durations[index]! - 0.25);
       setElapsed(time);
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
-      if (activeVisual?.kind === "image") {
+      if ((activeVisual?.kind === "image" || activeVisual?.kind === "clip")) {
         await document.querySelector<HTMLImageElement>(".video-stage__visual img")?.decode();
       }
     },
-    [plan, durations],
+    [plan, durations, wordTimings],
   );
 
   useEffect(() => {
@@ -151,7 +182,7 @@ export default function VideoRenderStage() {
     if (!ready) return;
     const api: NonNullable<Window["__SITREP_VIDEO__"]> = {
       isReady: () => ready,
-      loadPlan: async (input, sceneDurations) => {
+      loadPlan: async (input, sceneDurations, timings = []) => {
         const validated = validatePlan(input, { allowTestFixture: true }) as VideoPlan;
         if (
           sceneDurations.length !== validated.scenes.length ||
@@ -160,6 +191,8 @@ export default function VideoRenderStage() {
           throw new Error("Scene audio durations must match the plan and be positive.");
         setPlan(structuredClone(validated));
         setDurations([...sceneDurations]);
+        setWordTimings(timings);
+        setRoute([]);
         setElapsed(0);
         setVisual(undefined);
         await new Promise<void>((resolve) =>
@@ -180,18 +213,34 @@ export default function VideoRenderStage() {
   }, [plan, durations]);
 
   const scene = plan?.scenes[sceneIndex];
-  const totalDuration = durations.reduce((sum, duration) => sum + duration, 0);
+  const isOpeningVisual = sceneIndex === 0 && scene?.kind === "intro" &&
+    visual?.at === 1 && (visual.word ?? 1) === 1;
+  const graph = visual?.kind === "card" ? visual.graph : undefined;
+  const graphMax = Math.max(0, ...(graph?.bars.map(({ value }) => value) ?? [])) || 1;
+  const graphProgress = isOpeningVisual ? 1 : motion.detailReveal;
+  const visualReveal = isOpeningVisual ? 1 : motion.reveal;
+  const ShotIcon = visual?.icon ? SHOT_ICONS[visual.icon] : undefined;
+  const currentStoryId = scene?.kind === "story" ? scene.id : null;
+  const countryHighlights = useMemo(
+    () => getSelectedCountryHighlight(events, currentStoryId),
+    [events, currentStoryId],
+  );
+  const briefingDate = plan ? new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London",
+  }).format(new Date(plan.asOfUtc)) : undefined;
 
   return (
     <main
       className="video-stage"
       data-render-ready={ready ? "true" : "false"}
+      data-route-active={route.length > 0 ? "true" : undefined}
       data-scene-id={scene?.id ?? ""}
+      data-highlighted-country={countryHighlights[0]?.id}
       data-time={elapsed.toFixed(3)}
     >
       <header className="video-stage__header">
         <span className="video-stage__brand">keyevus</span>
-        <span className="video-stage__eyebrow">Global briefing</span>
+        {plan && <time className="video-stage__date" dateTime={plan.asOfUtc}>{briefingDate}</time>}
       </header>
       <section className="video-stage__globe" aria-label="Cinematic news globe">
         <Globe
@@ -204,6 +253,22 @@ export default function VideoRenderStage() {
           atmosphereColor="#73a5bb"
           atmosphereAltitude={0.12}
           showGraticules
+          polygonsData={countryHighlights}
+          polygonGeoJsonGeometry="geometry"
+          polygonCapColor={() => `rgba(115, 165, 187, ${0.34 * motion.country})`}
+          polygonStrokeColor={() => `rgba(167, 196, 206, ${motion.country})`}
+          polygonSideColor={() => ""}
+          polygonAltitude={0.0025}
+          polygonCapCurvatureResolution={1.5}
+          polygonsTransitionDuration={0}
+          pathsData={route}
+          pathPoints="points"
+          pathPointLat={(point) => point[0]}
+          pathPointLng={(point) => point[1]}
+          pathPointAlt={(point) => point[2]}
+          pathColor={() => "#ef5d4a"}
+          pathStroke={4}
+          pathTransitionDuration={0}
           pointsData={events}
           pointLat={(item) => (item as AnalyzedNewsEvent).location.latitude}
           pointLng={(item) => (item as AnalyzedNewsEvent).location.longitude}
@@ -211,7 +276,7 @@ export default function VideoRenderStage() {
             (item as AnalyzedNewsEvent).id === scene?.id ? "#ef5d4a" : "#a7c4ce"
           }
           pointAltitude={(item) => 0.004 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006}
-          pointRadius={(item) => ((item as AnalyzedNewsEvent).id === scene?.id ? 0.62 : 0.28)}
+          pointRadius={(item) => ((item as AnalyzedNewsEvent).id === scene?.id ? 0.62 * (visual?.kind === "card" || visual?.kind === "image" || visual?.kind === "clip" ? 1 : motion.pulse) : 0.28)}
           pointResolution={20}
           pointsTransitionDuration={0}
           onGlobeReady={() => {
@@ -233,30 +298,82 @@ export default function VideoRenderStage() {
             <h1 className="video-stage__headline">{scene.headline}</h1>
           </div>
         )}
-        {visual?.kind === "image" && (
-          <figure className="video-stage__visual video-stage__visual--image">
-            <img src={`/__sitrep_video_asset__/${visual.asset}`} alt={visual.label} />
+        {(visual?.kind === "image" || visual?.kind === "clip") && (
+          <figure className="video-stage__visual video-stage__visual--image" style={{ opacity: visualReveal, transform: `translateY(${12 * (1 - visualReveal)}px)` }}>
+            <div className="video-stage__media-frame">
+              <img src={`/__sitrep_video_asset__/${visual.asset}${visual.kind === "clip" ? `?frame=${clipFrame}` : ""}`}
+                alt={visual.label} style={{ transform: `scale(${visual.kind === "clip" ? 1 : motion.imageScale})` }} />
+              {visual.fact && (
+                <span className="video-stage__media-fact" style={{
+                  opacity: visualReveal,
+                  transform: `translateY(${10 * (1 - visualReveal)}px)`,
+                }}>{visual.fact}</span>
+              )}
+            </div>
             <figcaption>
-              <strong>{visual.label}</strong>
-              <span>{visual.credit} · {visual.license}</span>
+              <span className="video-stage__media-label">{visual.label}</span>
+              <span className="video-stage__media-credit">{visual.credit} · {visual.license}</span>
             </figcaption>
           </figure>
         )}
         {visual?.kind === "card" && (
-          <div className="video-stage__visual video-stage__visual--card">{visual.label}</div>
+          <div className="video-stage__visual video-stage__visual--card" data-card-layout={visual.layout} data-graph={graph ? "" : undefined}
+            style={{ opacity: visualReveal, transform: `translateY(${14 * (1 - visualReveal)}px)` }}>
+            <span>{visual.label}</span>
+            {graph && (
+              <dl className="video-stage__graph" aria-label={graph.unit}>
+                {graph.bars.map(({ label, value, prefix, suffix }) => {
+                  const finalValue = value.toLocaleString("en-GB", { maximumFractionDigits: 12 });
+                  const shownValue = graph.bars.length === 1 && value >= 10 && graphProgress < 1
+                    ? Math.floor(value * graphProgress).toLocaleString("en-GB")
+                    : finalValue;
+                  return (
+                    <div key={label} className="video-stage__graph-row">
+                      <dt>{label}</dt>
+                      <dd aria-label={`${prefix ?? ""}${finalValue}${suffix ?? ""} ${graph.unit}`}>
+                        <strong aria-hidden="true">{prefix}{shownValue}{suffix}</strong>
+                        <small aria-hidden="true">{graph.unit}</small>
+                      </dd>
+                      {graph.bars.length > 1 && (
+                        <div className="video-stage__graph-track" aria-hidden="true">
+                          <div style={{ transform: `scaleX(${value / graphMax * graphProgress})` }} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+            {visual.detail && (
+              <span className="video-stage__card-detail" style={visual.layout ? {
+                opacity: motion.detailReveal, transform: `translateY(${8 * (1 - motion.detailReveal)}px)`,
+              } : undefined}>{visual.detail}</span>
+            )}
+          </div>
+        )}
+        {scene?.kind === "outro" && visual?.kind !== "card" && visual?.kind !== "image" && visual?.kind !== "clip" && (
+          <div className="video-stage__wordmark" style={{ opacity: motion.finish }}>keyevus</div>
+        )}
+        {ShotIcon && (
+          <span className="video-stage__shot-icon" data-shot-icon={visual?.icon}
+            aria-hidden="true" style={{ opacity: visualReveal }}>
+            <ShotIcon strokeWidth={1.9} />
+          </span>
         )}
         {captionVisible && caption && (
           <div className="video-stage__caption-wrap">
-            <p className="video-stage__caption">{caption}</p>
+            <p className="video-stage__caption">{caption.words
+              ? caption.words.map((word, index) => (
+                <span key={index}>
+                  {index > 0 ? " " : ""}
+                  <span className={word.start !== null && word.end !== null &&
+                    word.start <= elapsed && elapsed < word.end ? "video-stage__active-word" : undefined}>{word.text}</span>
+                </span>
+              ))
+              : caption.text}</p>
           </div>
         )}
       </section>
-      <footer className="video-stage__footer">
-        <span>{plan?.title ?? "Preparing local render"}</span>
-        <span>
-          {plan ? `${elapsed.toFixed(1)} / ${totalDuration.toFixed(1)} sec` : "Waiting for plan"}
-        </span>
-      </footer>
       <div className="video-stage__frame" />
     </main>
   );

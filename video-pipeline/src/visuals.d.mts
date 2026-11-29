@@ -1,9 +1,12 @@
-import type { CaptionCue } from "./plan.mjs";
+import type { CaptionCue, WordTiming } from "./plan.mjs";
+
+export type ShotIcon = "warning" | "danger" | "escalation" | "conflict" | "health";
 
 export type Visual =
-  | { at: number; kind: "globe" }
-  | { at: number; kind: "card"; label: string }
-  | { at: number; kind: "image"; label: string; asset: string; credit: string; license: string; sourceUrl: string; sourceTitle?: string; changes?: string };
+  | { at: number; word?: number; icon?: ShotIcon; sound?: "tick" | "sweep"; kind: "globe" }
+  | { at: number; word?: number; icon?: ShotIcon; sound?: "tick" | "sweep"; kind: "card"; label: string; detail?: string; layout?: "comparison" | "timeline"; graph?: { unit: string; bars: { label: string; value: number; prefix?: "≥" | ">" | "≈"; suffix?: "+" | "%" }[] } }
+  | { at: number; word?: number; icon?: ShotIcon; sound?: "tick" | "sweep"; kind: "image" | "clip"; label: string; fact?: string; asset: string; credit: string; license: string; sourceUrl: string; sourceTitle?: string; changes?: string };
 
-export function validateVisuals(visuals: unknown, cueCount: number): void;
-export function visualAt(visuals: Visual[] | undefined, cues: CaptionCue[], time: number): Visual | undefined;
+export function validateVisuals(visuals: unknown, cues: number | CaptionCue[]): void;
+export function visualAt(visuals: Visual[] | undefined, cues: CaptionCue[], time: number, timing?: WordTiming[] | null): Visual | undefined;
+export function visualStart(visual: Visual, cues: CaptionCue[], timing?: WordTiming[] | null): number | undefined;

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { instagramCaption, listInstagram, publishingStatus, queueInstagram, recordInstagram, stageInstagram } from "../src/publishing.mjs";
+import { instagramCaption, prepareChatPublication, listInstagram, publishingStatus, queueInstagram, recordInstagram, stageInstagram } from "../src/publishing.mjs";
 import { reviewPage } from "../src/review-page.mjs";
 
 const id = "16ff95c4-1fd5-474a-990a-1e690b7ad8ec";
@@ -50,7 +50,9 @@ test("Instagram approval pins the bytes and stages at most one Reel", async () =
     assert.deepEqual(info.providers, [{ network: "instagram" }]);
     assert.equal(info.instagramData.type, "REEL");
     assert.equal(info.saveExternalMediaFiles, true);
-    assert.deepEqual(payload.mediaFiles, [url]);
+    assert.equal(payload.mediaFiles, undefined);
+    assert.deepEqual(JSON.parse(payload.info).media, [url]);
+    assert.match(payload.date, /\+00:00$/);
     assert.match(await publishingStatus(root, id), /pending verification/);
 
     await recordInstagram(root, id, "metricool-123");
@@ -87,4 +89,32 @@ test("review previews mandatory, deduplicated CC BY credit included in the poste
   assert.match(caption, /Changes: Resized/);
   assert.throws(() => instagramCaption("a".repeat(2200), plan), /including image credits/);
   assert.match(reviewPage({ ...job, plan }, { video: {} }), /These image credits are included/);
+});
+
+test("chat approval stages only the approved networks with a shared caption and Shorts settings", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "keyevus-chat-publishing-"));
+  try {
+    const draft = {
+      caption: "The tribunal rejected the request to halt drilling.",
+      hashtags: ["#Falklands", "#WorldNews"],
+      destinations: ["instagram", "tiktok", "youtube"],
+      youtubeTitle: "Falklands oil ruling",
+      madeForKids: false,
+    };
+    assert.throws(() => prepareChatPublication({ ...draft, hashtags: Array(6).fill("#WorldNews") }), /up to five/);
+    assert.throws(() => prepareChatPublication({ ...draft, caption: "News #HiddenTag" }), /own list/);
+    assert.throws(() => prepareChatPublication({ ...draft, madeForKids: undefined }), /audience setting/);
+    const publication = prepareChatPublication(draft, job.plan);
+    await queueInstagram(root, job, bytes, null, publication);
+    const payload = JSON.parse((await stageInstagram(root, job, bytes, async () => url)).info);
+    assert.deepEqual(payload.providers, draft.destinations.map((network) => ({ network })));
+    assert.equal(payload.youtubeData.type, "short");
+    assert.equal(payload.youtubeData.madeForKids, false);
+    assert.equal(payload.tiktokData.privacyOption, "PUBLIC_TO_EVERYONE");
+    assert.equal(payload.tiktokData.title, draft.youtubeTitle);
+    assert.match(payload.text, /#Falklands #WorldNews/);
+    await assert.rejects(stageInstagram(root, job, bytes, async () => url), /EEXIST/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { connectQueue } from "../src/queue-client.mjs";
+import { editorialShortlist } from "../src/editorial-shortlist.mjs";
 import { prepareSubmission } from "../src/queue-submission.mjs";
 
 const { positionals, values } = parseArgs({
@@ -9,9 +10,11 @@ const { positionals, values } = parseArgs({
     "allow-test-fixture": { type: "boolean" },
     "sources-verified": { type: "boolean" },
     editor: { type: "boolean" },
+    shortlist: { type: "boolean" },
   },
 });
 const [operation, input, planFile] = positionals;
+if (values.shortlist && operation !== "export") throw new Error("--shortlist requires export.");
 let args;
 let rpc;
 let identity = "owner";
@@ -36,14 +39,14 @@ if (operation === "export" && positionals.length === 1 && !fixture && !verified)
   }
   args = { job_id: input };
 } else {
-  throw new Error("Usage: bun run queue export [--editor] | enqueue <key> <plan.json> [--sources-verified | --allow-test-fixture] | <inspect|approve|reject> <job-id>");
+  throw new Error("Usage: bun run queue export [--editor] [--shortlist] | enqueue <key> <plan.json> [--sources-verified | --allow-test-fixture] | <inspect|approve|reject> <job-id>");
 }
 
 const queue = await connectQueue(identity);
 try {
   const result = rpc ? await queue.call(rpc, args) : await queue.rpc(operation, args);
   if (!result) throw new Error("Video job not found.");
-  console.log(JSON.stringify(result, null, 2));
+  console.log(values.shortlist ? JSON.stringify(editorialShortlist(result)) : JSON.stringify(result, null, 2));
 } finally {
   await queue.close();
 }

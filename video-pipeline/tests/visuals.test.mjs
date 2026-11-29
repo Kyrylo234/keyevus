@@ -53,3 +53,36 @@ test("CC BY 4.0 images require the original title and changes", () => {
   assert.throws(() => validateVisuals([{ ...licensed, changes: "" }], 3), /description of changes/);
   assert.throws(() => validateVisuals([{ ...licensed, sourceTitle: undefined }], 3), /original title/);
 });
+
+test("fact cards can include a concise second line", () => {
+  const card = { at: 1, kind: "card", label: "Before · 48 seats", detail: "After · 62 seats" };
+  assert.doesNotThrow(() => validateVisuals([card], 1));
+  assert.throws(() => validateVisuals([{ ...card, detail: " ".repeat(71) }], 1), /short second line/);
+});
+
+test("word-linked cuts follow alignment and skip unavailable word timings", () => {
+  const cues = captionCues("First second third.", 5, 3);
+  const cuts = [{ at: 1, kind: "globe" }, { at: 1, word: 2, kind: "card", label: "Second" }];
+  validateVisuals(cuts, cues);
+  assert.throws(() => validateVisuals([{ ...cuts[1], word: 4 }], cues), /within its sentence/);
+  const alignment = [{ index: 1, start: 1, end: 1.5 }];
+  assert.equal(visualAt(cuts, cues, 5.9, alignment), cuts[0]);
+  assert.equal(visualAt(cuts, cues, 6, alignment), cuts[1]);
+  assert.equal(visualAt(cuts, cues, 7), cuts[0]);
+});
+
+test("a shot accepts a curated icon and rejects arbitrary SVG", () => {
+  assert.doesNotThrow(() => validateVisuals([{ ...image, icon: "conflict" }], 3));
+  assert.throws(() => validateVisuals([{ ...image, icon: "<svg />" }], 3), /supported shot icon/);
+});
+
+test("media can carry a compact verified fact", () => {
+  assert.doesNotThrow(() => validateVisuals([{ ...image, fact: "12,000+ confirmed cases" }], 3));
+  assert.throws(() => validateVisuals([{ ...image, fact: "x".repeat(53) }], 3), /media fact/);
+});
+
+test("timeline and comparison cards require a second verified beat", () => {
+  const card = { at: 1, kind: "card", label: "First report" };
+  assert.throws(() => validateVisuals([{ ...card, layout: "timeline" }], 1), /needs a detail/);
+  assert.doesNotThrow(() => validateVisuals([{ ...card, layout: "timeline", detail: "Latest report" }], 1));
+});

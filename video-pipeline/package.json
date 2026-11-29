@@ -5,12 +5,17 @@
   "scripts": {
     "verify-stage": "node scripts/verify-stage.mjs",
     "render": "node scripts/render.mjs",
+    "hook-previews": "node scripts/hook-previews.mjs",
     "worker": "python3 scripts/worker-lock.py",
+    "start-local-queue": "bun --env-file=.env scripts/start-local-queue.mjs",
     "sync-editorial": "cd .. && bun --env-file=.env --env-file=video-pipeline/.env video-pipeline/scripts/sync-editorial-archive.ts",
+    "check-plan": "node scripts/check-plan.mjs",
     "queue": "node scripts/queue.mjs",
     "publishing": "bun --env-file=../.env --env-file=.env scripts/publishing.mjs",
     "review": "node scripts/review.mjs",
     "retention": "node scripts/retention.mjs",
+    "search-visuals": "bun scripts/search-visuals.mjs",
+    "visual-library": "bun scripts/visual-library.mjs",
     "import-visual": "node scripts/import-visual.mjs",
     "verify-queue": "node scripts/verify-queue.mjs",
     "test": "node --test tests/*.test.mjs"

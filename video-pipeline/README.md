@@ -160,7 +160,7 @@ The editorial migration adds a read-only export for registered `editor` and `own
 From `video-pipeline/`, export and share the JSON file with the planner along with the [plan schema](schemas/video-plan.schema.json) and the instructions below. The planner returns a JSON plan for manual import.
 
 ```bash
-bun run queue export --editor > output/editorial-candidates.json
+bun run queue export --editor --shortlist > output/editorial-shortlist.json
 bun run queue enqueue briefing-2026-11-28-v1 output/editorial-plan.json --sources-verified
 bun run worker
 ```
@@ -169,7 +169,7 @@ Create the output directory before the first export if needed. Omit `--editor` t
 
 ### Editorial instructions
 
-1. Scan the full last 24 hours of the editorial export and group coverage of the same development. Rank distinct developments by scope of impact, urgency, how much changed during the window, and confidence in the reporting. Judge cached severity in context. Skip recently planned coverage unless something material changed.
+1. Scan the full last 24 hours using the compact shortlist. It groups identical URLs and near-identical headlines, retaining each source and archive ID. Check whether separate groups cover the same development. Treat groups as screening aids and revisit them when headlines hide material updates. Use the full export without `--shortlist` for metadata or descriptions when needed. Rank distinct developments by scope of impact, urgency, how much changed during the window, and confidence in the reporting. Judge cached severity in context. Skip recently planned coverage unless something material changed.
 2. Select the two most consequential verified developments, even if they cover unrelated subjects. Use one if only one meets that bar. Check original reports, event and publication dates, and geographic context. Corroborate fast-moving or contested claims, and drop stories with insufficient evidence. Include each story's archive ID, source URL, publisher, UTC publication time and a short evidence note.
 3. Write 75–95 words total for roughly 30–40 seconds. Start with the biggest verified development and state a concrete stake in the first sentence. Give each story two or three short sentences covering what changed, who is affected or why it matters, and what's next when known. Pivot straight to the second story's strongest fact. Use active verbs and meaningful figures, attribute disputed claims, and read the script aloud to cut jargon and repetition. End on a concrete consequence or open question. Skip greetings, title repeats and clickbait. Close the outro with “This is keyevus.” Captions keep the brand spelling and the Qwen speech adapter uses the joined spelling “Keyeevus”.
 4. Use the export snapshot time in UTC with a `Z` suffix as `asOfUtc`. Prefer a marker and regional focus when the reporting supports the exported location. Copy its cached coordinates and keep any approximate label explicit. Use an overview and `noLocation: true` for stories without a supported target. Copy the cached `severity` if available. It controls marker height, while the renderer times captions from the measured narration.
@@ -177,9 +177,75 @@ Create the output directory before the first export if needed. Omit `--editor` t
 
 ### Programmed visual cuts
 
-Pair visual changes with narration beats and aim for roughly four to seven seconds per shot. Look for the actual event, place, organisation, person or artefact named in the sentence. Search Openverse and Wikimedia Commons by exact subject, place and date. Inspect the image itself and verify the licence on the original file page. Accept verified public-domain, CC0 or CC BY 4.0 images and record the creator, licence, original source URL and a short on-screen label. For CC BY 4.0, set `license` to `CC-BY-4.0` and include `sourceTitle` and `changes` (for example, “Resized and shown with a credit overlay”). Preserve any other required credit supplied by the creator. The review page previews the full attribution and the Instagram queue appends it to the approved caption, including the original source and licence links. Publisher and wire photos need explicit permission or an editorial licence covering the intended platforms, territories and edits. Keep these out of automated selection until rights are cleared and a supported licence is recorded. Show the date for archival material when known, or clearly label it as archival. When a relevant rights-cleared image is unavailable, use the globe for geography, an original card for a figure or status, or hold the current shot.
+1. **Make the opening clear on mute.** Pair the first image with a short line that says what changed or why it matters. A national flag can establish location. Add the actual consequence in the opening caption.
+2. **Cut on new information.** Match the visual to the person, place, or figure being discussed and give viewers a beat to recognise it.
+3. **Give each shot one main movement.** Use a portrait push, route draw, or fact reveal as the focus. Keep the word highlight small and the caption layout steady.
+4. **Check phone framing.** Keep faces, figures, captions, and credits clear of social controls near the right and bottom edges. Check readability at phone size.
+5. **Choose the cover separately.** Pick the strongest suitable frame anywhere in the video, pair it with a short accurate headline, and include the proposed frame timestamp and headline with the review link.
+6. **Finish promptly.** Give the viewer one concrete development to watch, then say “This is keyevus” and keep the wordmark hold short.
+7. **Start the voice immediately.** Trim excess leading silence in the finished cut. Make the first word clear on a phone speaker and keep any music or effects below the narration, especially under names and numbers.
+8. **Make the second story earn the cut.** Lead with its strongest verified fact. Start that line as the red route draws so the transition carries the story forward without dead air. When the stories share a verified theme, consequence, or actor, use one short line to explain the connection. Keep unrelated stories distinct and pivot straight to the second lead over the route. Choose stories by importance and evidence.
+
+If no exact cleared image fits, look for a rights-cleared contextual visual of the relevant institution, place, object, or issue. Label what it actually shows, including archive or illustrative context where needed. Avoid implying it shows the current event or person. Use a map or fact card if the available images would mislead.
+
+Before requesting approval, check the cut at phone size muted and with sound. Record the first timestamp where the hook, script, or edit loses momentum and tighten that beat before review.
+
+Open with a verified photo, clip, or recognisable graphic tied to the first line. Search for the exact event first. An election can also open on a relevant institution or national flag when an actual event photo is unavailable. Label contextual imagery accurately. Plan a relevant still or clip for every story scene and the intro whenever cleared media fits. Keep a shot list through each substantive beat. For a coalition line, look for the people, parties, or parliament involved. Use a verified flag or place image as context when stronger media is unavailable. Keep brief globe handoffs visible and use a standalone text card only when a figure or comparison needs it. The renderer gives stills an entrance and an eased push-in. Keep people and text away from the edges, and include any crop or reframing in CC BY credits. The header shows the briefing date in Europe/London from the plan snapshot. Use actual source dates and archive labels separately. Use short media labels and record the credit and licence separately. The renderer places these on their own lines beneath the framed image.
+
+In a typical two-story briefing, aim for three to four distinct cleared photos or clips across the cut, with at least one per story when suitable media is available. Count the opening visual once. Use flags as useful location cues, then look for a more specific person, place, institution, or event image as the reporting develops. Check the shot list for long stretches of globe or text, and add a relevant cleared visual where it improves the reporting. Keep the red map handoff brief and keep holds long enough to read captions and credits.
+
+Lead on frame one with the strongest cleared image or clip tied to the news, such as a person, place, or action that makes the first line specific. Use a flag only if it is the strongest available opener. State what changed and why it matters in the first short sentence. Plan a second distinct visual beat by about two seconds when the story supports it, then aim for roughly two to four seconds per shot. Use a longer hold for a figure, credit, or caption that needs reading time. Cut repeated setup and avoid compensating by speeding up the narration. Look for the actual event, place, organisation, person or artefact named in the sentence. Search Openverse and Wikimedia Commons by exact subject, place and date. Inspect the image itself and verify the licence on the original file page. Accept verified public-domain, CC0 or CC BY 4.0 images and record the creator, licence, original source URL and a short on-screen label. For CC BY 4.0, set `license` to `CC-BY-4.0` and include `sourceTitle` and `changes` (for example, “Resized and shown with a credit overlay”). Preserve any other required credit supplied by the creator. The review page previews the full attribution and the Instagram queue appends it to the approved caption, including the original source and licence links. Publisher and wire photos need explicit permission or an editorial licence covering the intended platforms, territories and edits. Keep these out of automated selection until rights are cleared and a supported licence is recorded. Show the date for archival material when known, or clearly label it as archival. When a relevant rights-cleared image is unavailable, use the globe for geography, an original card for a figure or status, or hold the current shot.
 
 Import the reviewed local image on the render Mac with `bun run import-visual /path/to/image.jpg`. Use the printed SHA-256 digest as the plan's `asset`. The renderer verifies the bytes and loads them from the local asset library. Source URLs are retained for attribution. Each scene can include up to three cuts, keyed to one-based caption sentence numbers, with `card`, `image`, or `globe` as the shot type. The normal globe stays in view until the first cut. Use short labels and return the plan JSON without generating animation code or specifying frame timings.
+
+For footage, check the original file page and its licence as for stills. Trim a reviewed local clip to the relevant segment and encode as an MP4 of at most eight seconds and 4 MiB before running `bun run import-visual <clip.mp4>`. Use `kind: "clip"` with the same credit fields as an image. The renderer ignores the clip's audio, samples footage at 15 fps, and holds its last frame if narration runs longer than the clip. Add a following cut to control the hold. Record trimming and audio removal in the CC BY change note.
+
+To catalogue a verified image or clip, run `bun run visual-library save <record.json>` after importing it. The JSON contains `shot` (the plan visual fields, with `at` optional), a short `description`, and `subjects` (one to eight exact person, place, organisation or event names). Use optional `role` (portrait, archive, event, location), `depictedAt` (year or date), and `event` to record the asset’s actual context. Event-role records require an event name. Run `bun run visual-library find '<exact name or event>'` to retrieve up to three compact records. Add a second argument with the exact event name to require a verified match for that event. Check the record against the sentence and use the original credit. Archive footage needs a visible archive label. Search the web if the local catalogue has no match.
+
+A visual cut can set an optional `icon` to `warning`, `danger`, `escalation`, `conflict`, or `health`. Use one small cue when it clarifies the spoken beat, such as crossed swords for an armed-conflict story. Keep the relevant photo or clip underneath. Reserve warning and danger for verified developments that justify them. These are built-in SVG icons, and the plan supplies only the icon name.
+
+For an image or clip, set an optional `fact` of up to 52 characters to put a verified figure or short development over the media. Keep it relevant to the spoken beat and avoid covering a face. Plan three distinct opening beats in about five seconds when the reporting supports it, such as a lead photo with a concrete hook, a short location shot and a second shot with an image-backed fact. Use sentence or word-linked cuts to introduce those beats. Keep the globe handoff brief and move to the destination visual after the line lands.
+
+### Motion-first search and reusable segments
+
+For the opening, run `bun run search-visuals --kind motion --cache-subject '<exact subject>' --event '<exact event>' '<dated event query>'`. It returns up to three verified local matches when their imported files are intact. On a cache miss it returns up to six Commons video and GIF leads. Omit `--event` for reusable portraits or locations, and pass `--fresh` when the cached date or depiction does not fit. Review the cached description and dates before reuse. Use `--kind still` for Openverse still results. Try the person, organisation, or location if the exact event has no usable motion. Check official sources separately where relevant. These shortlists are leads. Inspect the actual original source, date and licence before any import.
+
+Import a reviewed local GIF directly or trim the useful portion of a GIF, WebM or MP4 with `bun run import-visual <file> --start 4 --duration 3`. The importer makes a silent MP4 from the chosen segment. Drop it into the plan as `kind: "clip"`. In the catalogue record, use `segment: { "start": 4, "end": 7, "note": "Ballot boxes arrive at the counting centre" }` to retain original source times. Include trimming, resizing and audio removal in the attribution changes when relevant. Prefer motion that explains an action or change. Use a strong still if it better fits the line.
+
+When a verified visual is unavailable and the reporting supports a useful comparison or sequence, use a card with `layout: "comparison"` or `layout: "timeline"`, a short `label` and a second `detail` line. The two beats reveal in order at deterministic frame times. Use a single fact card or a map for stories without a meaningful comparison.
+
+### Narration and numeric graphics
+
+Keep the approved Qwen voice at its native pace with `voice.speed` set to `1`. Tighten the script and keep the edit moving while giving the voice room to breathe. Write one idea per sentence, using roughly 6–14 words as a guide. Use full stops between ideas and commas for natural clause breaks, then listen for breathing room at the final playback pace.
+
+When a beat centres on a verified number, use a card with a `graph` instead of putting the figure in the card title or a static media overlay.
+
+```json
+{
+  "at": 2, "kind": "card", "label": "Flood impact",
+  "graph": { "unit": "families", "bars": [{ "label": "Piura", "value": 2000, "prefix": ">" }] }
+}
+```
+
+One value appears as a large figure, with counts animating in. Two or three comparable values with the same unit appear as proportional bars from a shared zero baseline. Keep unlike measures separate and preserve qualifications such as “more than” and “about” using the graph prefix or detail. Keep the evidence and scope in the script or source records.
+
+### Compare the first five seconds
+
+For daily runs, write one complete plan and an alternate hook JSON containing `narration` and optional replacement `visuals`. Run `bun run hook-previews <base-plan.json> --alternate-hook <hook.json>`. The command writes a full `plan-b.json` beside the previews with the shared story scenes and outro. Choose the corresponding full plan after watching the two cuts. The original two-plan invocation remains available.
+
+To compare two existing full plans, run `bun run hook-previews <plan-a.json> <plan-b.json>` from this directory. Either invocation exports two local five-second hook MP4s under `output/hook-previews/` using the normal renderer and cached narration where available. These outputs are previews. Compare both muted at phone size, then with sound. Pick the one that makes the stakes clear fastest, and render its full plan for review.
+
+After the hook, pair an establishing shot with a second visual that proves or explains the next fact. Use readable phrase breaks and keep names and quantities together. Where one development clearly dominates, use one story scene plus intro and outro for a focused cut of around 25 seconds.
+
+A visual cut may specify `sound: "tick"` for a fact reveal or `sound: "sweep"` for a map handoff. Use silence if a cue would distract from sensitive reporting. The renderer synthesises short, quiet cues locally and mixes up to three under the narration. Source audio from shots remains muted.
+
+### Route handoffs and word timing
+
+Keep the second located story on the globe for its first 1.45 seconds to show the timed red route and destination reveal. Covering that beat with an image, clip, or card suppresses the route. The renderer derives the path from the existing story coordinates.
+
+The render Mac aligns the final scene WAVs against their scripts with the local MLX Qwen3 ForcedAligner model. To prepare a new render machine, download `mlx-community/Qwen3-ForcedAligner-0.6B-4bit` into the Hugging Face cache once using the pipeline Python environment. After setup, rendering forces the aligner offline. Results are cached by audio digest, model and transcript. The output includes `word-timings.json` and matched SRT and VTT phrase boundaries. Missing alignment falls back to phrase captions.
+
+Visual cuts still use one-based sentence numbers in `at`. Add an optional one-based `word` index for a cut tied to a word inside that sentence. Word-linked cuts need alignment, so use sentence-linked cuts for essential visuals. Short labels and source metadata remain in the plan. Animation curves remain in the renderer.
 
 An opening card and a return to the globe take two entries:
 
@@ -213,11 +279,19 @@ The visual test cut took 359.74 seconds to render. Its captured frames used abou
 
 The daily Codex automation prepares one briefing at 09:00 Europe/London while the render Mac and its local Supabase stack are available. It uses the London date in the job key and keeps the plan and job ID under `output/daily/` so a repeated run can resume the same submission.
 
+The daily agent runs `bun run start-local-queue` before syncing. On macOS this opens Docker Desktop in the background if the daemon is down, starts the existing queue containers as needed, and waits for the localhost health endpoint. It reuses the configured stack and data. The Mac needs to be awake to run the local job.
+
 `bun run sync-editorial` reads up to 60 live stories from the website archive’s last 24 hours and updates the local queue’s archive copy. The website stays the source of cached assessments and coordinates. The hosted archive is read using the website’s server-side configuration. Only the configured localhost Docker database receives writes. The pipeline’s ignored `.env` contains the local queue endpoint, its publishable key and separate sign-ins for editor, owner and worker. `VIDEO_LOCAL_ARCHIVE_CONTAINER` identifies the local Supabase database container.
 
-The agent verifies original reporting, writes the script and shot list, submits the frozen plan and runs `bun run worker --once` to process a job through the existing lock and lease. The daily run ends at `ready_for_review`. Social account connection and approval-gated publication are separate. No platform receives a video from the production run.
+The agent verifies original reporting, writes the script and shot list, and runs `bun run check-plan <selected-plan.json>` to check timing indices, attribution fields and local assets and flag repeated media. The stage verifier checks caption safe areas for the shared layout. The agent then submits the frozen plan and runs `bun run worker --once` to process a job through the existing lock and lease. The daily run ends at `ready_for_review`. Social account connection and approval-gated publication are separate. No platform receives a video from the production run.
 
 ## Instagram publishing
+
+### Chat approval for Instagram, TikTok and YouTube
+
+Show one exact review cut, its finished social caption and credits, up to five relevant hashtags, the TikTok and Shorts titles, and the intended connected destinations. Lead with what changed, give useful context, keep attribution and avoid hype or unrelated tags. State the Shorts audience setting before approval. Save the reviewed draft locally with `caption`, `hashtags`, `destinations`, `youtubeTitle` and `madeForKids`. Use an optional `tiktokTitle` if TikTok needs a distinct title. When both use the same title, keep it within 90 characters. Put the hashtags only in their own array. General-audience news is normally marked as not made for kids. Review each upload’s actual audience.
+
+When the owner replies **“I accept”** to that exact proposal, verify the selected accounts from Metricool brand settings. Run `bun run publishing accept-chat <job-id> <approved-draft.json>` to bind approval to the available source-verified MP4 and approved copy. Run `bun run publishing stage <job-id>`, then send those exact arguments to Metricool once. Record the confirmed ID with `bun run publishing record <job-id> <post-id>`. A pending delivery requires reconciliation before another request. If brand settings differ, or multiple cuts could match the reply, clarify before staging. Keep the signed media URL out of chat. Confirm scheduling separately from publication.
 
 The review page keeps **Approve** for local review. Use **Approve & queue Instagram Reel** to approve the displayed cut and queue it for automatic publication to the connected `@keyevus` Instagram account. Edit the caption before queuing. Verified production jobs approved earlier can use **Queue Instagram Reel**.
 
@@ -264,3 +338,7 @@ bun run build
 ```
 
 The queue migration is local. Hosted deployment, cloud automation and external publishing remain deferred.
+
+### Editorial performance review
+
+Review performance at most once a week during the existing daily run. Start when at least 10 distinct keyevus briefings have been published and aged at least seven days. Count the same cut across platforms once toward that threshold. Read the connected Metricool metrics and compare results within each platform and at similar post ages. Use available retention, average watch time relative to duration, completion, shares, saves and follows alongside views. Record which metrics are missing. Compare hooks, first visuals, story pivots and lengths against the saved plans. Treat findings as hypotheses because topic, posting time and distribution also vary. Record what worked, what fell short, and one testable change for the next few cuts in output/editorial-performance.md. Read the latest note when planning the next briefing. If the sample is too small or metrics are unavailable, continue the usual workflow. Keep story importance, verification and publication approval rules in place.

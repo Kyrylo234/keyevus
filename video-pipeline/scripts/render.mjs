@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { validatePlan, buildTimeline } from "../src/plan.mjs";
 import { buildSrt, buildVtt, frameCount } from "../src/render-utils.mjs";
+import { buildShotAudioFilter } from "../src/shot-audio.mjs";
 import { loadVisualAssets } from "../src/visual-assets.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -35,6 +36,7 @@ const planPath = path.resolve(
   projectDir,
   option("--plan") ?? "video-pipeline/fixtures/test-plan.json",
 );
+const hookPreview = hasFlag("--hook-preview");
 const allowTestFixture = hasFlag("--allow-test-fixture");
 const phase2GatePath = path.join(outputRoot, "phase-2", "verification.json");
 let phase2Gate;
@@ -149,8 +151,25 @@ for (const [index, scene] of plan.scenes.entries()) {
   sceneDurations.push(duration);
 }
 
+const alignmentInput = path.join(audioDir, "alignment-input.json");
+const alignmentOutput = path.join(renderDir, "word-timings.json");
+let wordTimings = [];
+await writeFile(alignmentInput, JSON.stringify(plan.scenes.map((scene, index) => ({
+  id: scene.id, text: scene.narration, audio: scenePaths[index], duration: sceneDurations[index],
+  qwen: plan.voice.id === "qwen_keyevus",
+}))));
+try {
+  await run(ttsPython, [path.join(pipelineDir, "tts", "align_scene.py"), alignmentInput,
+    alignmentOutput, path.join(outputRoot, ".alignment-cache")],
+  { cwd: pipelineDir, env: { ...process.env, HF_HUB_OFFLINE: "1" }, timeout: 180_000 });
+  wordTimings = JSON.parse(await readFile(alignmentOutput, "utf8"));
+  console.log(`Aligned ${wordTimings.filter(Boolean).length}/${plan.scenes.length} caption tracks`);
+} catch (error) {
+  console.warn(`Using phrase captions: ${error.message}`);
+}
+
 const { totalDuration } = buildTimeline(sceneDurations);
-const totalFrames = frameCount(totalDuration, fps);
+const totalFrames = frameCount(hookPreview ? Math.min(5, totalDuration) : totalDuration, fps);
 const videoDuration = totalFrames / fps;
 const concatPath = path.join(audioDir, "concat.txt");
 await writeFile(concatPath, `${scenePaths.map((file) => `file ${shQuote(file)}`).join("\n")}\n`);
@@ -169,6 +188,13 @@ await run("ffmpeg", [
   "pcm_s16le",
   combinedAudio,
 ]);
+
+const soundFilter = buildShotAudioFilter(plan, sceneDurations, wordTimings, videoDuration);
+const outputAudio = soundFilter ? path.join(renderDir, "mixed-audio.wav") : combinedAudio;
+if (soundFilter) {
+  await run("ffmpeg", ["-v", "error", "-i", combinedAudio, "-filter_complex", soundFilter,
+    "-map", "[voice]", "-c:a", "pcm_s16le", outputAudio]);
+}
 
 const serverLog = [];
 const serverPort = Number(option("--port") ?? 4179);
@@ -214,12 +240,16 @@ try {
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   await context.route(`${baseUrl}/__sitrep_video_asset__/*`, async (route) => {
-    const id = new URL(route.request().url()).pathname.split("/").at(-1);
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-1);
     const asset = visualAssets.get(id);
     if (!asset) return route.fulfill({ status: 404 });
+    const requestedFrame = Number(url.searchParams.get("frame") ?? 0);
+    const frame = asset.frames?.[Math.min(requestedFrame, asset.frames.length - 1)];
+    if (asset.frames && !frame) return route.fulfill({ status: 404 });
     return route.fulfill({
-      body: asset.body,
-      contentType: asset.contentType,
+      body: frame ?? asset.body,
+      contentType: frame ? "image/jpeg" : asset.contentType,
       headers: { "X-Content-Type-Options": "nosniff" },
     });
   });
@@ -238,8 +268,8 @@ try {
     }));
   }, [...visualAssets.keys()]);
   await page.evaluate(
-    ({ renderPlan, durations }) => window.__SITREP_VIDEO__.loadPlan(renderPlan, durations),
-    { renderPlan: plan, durations: sceneDurations },
+    ({ renderPlan, durations, words }) => window.__SITREP_VIDEO__.loadPlan(renderPlan, durations, words),
+    { renderPlan: plan, durations: sceneDurations, words: wordTimings },
   );
   const webgl = await page.evaluate(() => {
     const canvas = document.querySelector("canvas");
@@ -264,10 +294,10 @@ try {
       );
   }
   assert.deepEqual(pageErrors, [], `Browser reported errors: ${pageErrors.join("; ")}`);
-  await writeFile(path.join(renderDir, "captions.srt"), buildSrt(plan, sceneDurations));
-  await writeFile(path.join(renderDir, "captions.vtt"), buildVtt(plan, sceneDurations));
+  await writeFile(path.join(renderDir, "captions.srt"), buildSrt(plan, sceneDurations, wordTimings, videoDuration));
+  await writeFile(path.join(renderDir, "captions.vtt"), buildVtt(plan, sceneDurations, wordTimings, videoDuration));
 
-  const videoPath = path.join(renderDir, "briefing.mp4");
+  const videoPath = path.join(renderDir, hookPreview ? "hook.mp4" : "briefing.mp4");
   const framePattern = path.join(framesDir, "%06d.jpg");
   await run("ffmpeg", [
     "-y",
@@ -278,7 +308,7 @@ try {
     "-i",
     framePattern,
     "-i",
-    combinedAudio,
+    outputAudio,
     "-t",
     videoDuration.toFixed(6),
     "-map",
@@ -355,7 +385,8 @@ try {
     planSha256: createHash("sha256").update(JSON.stringify(plan)).digest("hex"),
     testOnly: plan.testOnly === true,
     renderedAtUtc: new Date().toISOString(),
-    output: "briefing.mp4",
+    output: path.basename(videoPath),
+    ...(hookPreview ? { previewOnly: true } : {}),
     thumbnail: "thumbnail.jpg",
     captions: ["captions.srt", "captions.vtt"],
     dimensions: { width, height },

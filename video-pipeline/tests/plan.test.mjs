@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildTimeline, captionCues, interpolateCamera, validatePlan } from "../src/plan.mjs";
+import { buildTimeline, captionCues, displayCaptionCues, timedCaptions, interpolateCamera, validatePlan } from "../src/plan.mjs";
 
 const fixture = JSON.parse(await readFile(new URL("../fixtures/test-plan.json", import.meta.url), "utf8"));
 
@@ -71,4 +71,33 @@ test("builds starts and captions from measured durations", () => {
   assert.equal(cues[0].start, 2);
   assert.equal(cues.at(-1).end, 8);
   assert.ok(cues[0].end <= cues[1].start + 0.000001);
+});
+
+test("long display captions preserve sentence timing and text", () => {
+  const narration = "This longer sentence should break into two readable pieces without moving the cut that belongs to the next sentence. Next shot.";
+  const sentences = captionCues(narration, 0, 8);
+  const display = displayCaptionCues(sentences);
+  assert.equal(display.length, 3);
+  assert.equal(display.map(({ text }) => text).join(" "), narration);
+  assert.equal(display[1].end, sentences[1].start);
+  assert.deepEqual(display[2], sentences[1]);
+});
+
+test("aligned caption words preserve display spelling and punctuation", () => {
+  const [cue] = timedCaptions("This is keyevus.", 4, 2, [
+    { index: 0, start: 0.1, end: 0.4 },
+    { index: 1, start: 0.45, end: 0.6 },
+    { index: 2, start: 0.95, end: 1.8 },
+  ]);
+  assert.deepEqual(cue.words[2], { text: "keyevus.", start: 4.95, end: 5.8 });
+  assert.ok(!cue.words.some((word) => word.start <= 4.8 && 4.8 < word.end));
+  assert.equal(timedCaptions("Fallback phrase.", 0, 2)[0].words, undefined);
+});
+
+test("caption breaks avoid dangling descriptors and keep decimal numbers together", () => {
+  const narration = "In Gaza City, Doctors Without Borders says an Israeli strike killed two staff at its clinic.";
+  const captions = displayCaptionCues(captionCues(narration, 0, 6));
+  assert.ok(captions.some(({ text }) => text.includes("an Israeli strike")));
+  assert.equal(captions.map(({ text }) => text).join(" "), narration);
+  assert.equal(captionCues("The cost was £2.5 million. The next step is a vote.", 0, 6).length, 2);
 });

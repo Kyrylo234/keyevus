@@ -36,6 +36,9 @@
           "required": ["at", "kind"],
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
+            "word": { "type": "integer", "minimum": 1 },
+            "sound": { "enum": ["tick", "sweep"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
             "kind": { "const": "globe" }
           }
         },
@@ -44,17 +47,46 @@
           "required": ["at", "kind", "label"],
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
+            "word": { "type": "integer", "minimum": 1 },
+            "sound": { "enum": ["tick", "sweep"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
             "kind": { "const": "card" },
-            "label": { "type": "string", "minLength": 1, "maxLength": 90 }
-          }
+            "label": { "type": "string", "minLength": 1, "maxLength": 90 },
+            "detail": { "type": "string", "minLength": 1, "maxLength": 70 },
+            "layout": { "enum": ["comparison", "timeline"] },
+            "graph": {
+              "type": "object", "additionalProperties": false, "required": ["unit", "bars"],
+              "properties": {
+                "unit": { "type": "string", "minLength": 1, "maxLength": 26 },
+                "bars": {
+                  "type": "array", "minItems": 1, "maxItems": 3,
+                  "items": {
+                    "type": "object", "additionalProperties": false, "required": ["label", "value"],
+                    "properties": {
+                      "label": { "type": "string", "minLength": 1, "maxLength": 30 },
+                      "value": { "type": "number", "minimum": 0, "maximum": 1000000000000 },
+                      "prefix": { "enum": ["≥", ">", "≈"] },
+                      "suffix": { "enum": ["+", "%"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "dependentRequired": { "layout": ["detail"] },
+          "not": { "required": ["graph", "layout"] }
         },
         {
           "type": "object", "additionalProperties": false,
           "required": ["at", "kind", "label", "asset", "credit", "license", "sourceUrl"],
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
-            "kind": { "const": "image" },
+            "word": { "type": "integer", "minimum": 1 },
+            "sound": { "enum": ["tick", "sweep"] },
+            "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health"] },
+            "kind": { "enum": ["image", "clip"] },
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
+            "fact": { "type": "string", "minLength": 1, "maxLength": 52 },
             "asset": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
             "credit": { "type": "string", "minLength": 1, "maxLength": 120 },
             "license": { "enum": ["Public domain", "CC0-1.0", "CC-BY-4.0"] },

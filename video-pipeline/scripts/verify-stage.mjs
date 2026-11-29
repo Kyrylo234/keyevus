@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { tmpdir } from "node:os";
+import { decodeClip } from "../src/visual-assets.mjs";
 import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
 
 const pipelineDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const projectDir = path.resolve(pipelineDir, "..");
 const outputDir = path.join(pipelineDir, "output", "phase-2");
-const baseUrl = "http://127.0.0.1:4179";
+const port = process.env.VIDEO_VERIFY_PORT ?? "4179";
+const baseUrl = `http://127.0.0.1:${port}`;
 const plan = JSON.parse(
   await readFile(path.join(pipelineDir, "fixtures", "test-plan.json"), "utf8"),
 );
@@ -28,7 +31,7 @@ if (build.status !== 0)
   throw new Error(`Production build failed:\n${build.stdout}\n${build.stderr}`);
 const server = spawn(
   bun,
-  ["run", "preview", "--host", "127.0.0.1", "--port", "4179", "--strictPort"],
+  ["run", "preview", "--host", "127.0.0.1", "--port", port, "--strictPort"],
   {
     cwd: projectDir,
     env: { ...process.env, NODE_ENV: "production" },
@@ -39,6 +42,7 @@ server.stdout.on("data", (chunk) => serverLog.push(chunk.toString()));
 server.stderr.on("data", (chunk) => serverLog.push(chunk.toString()));
 
 let browser;
+let fixtureDirectory;
 try {
   let serverReady = false;
   const deadline = Date.now() + 30_000;
@@ -69,6 +73,25 @@ try {
     viewport: { width: 1080, height: 1920 },
     deviceScaleFactor: 1,
   });
+  fixtureDirectory = await mkdtemp(path.join(tmpdir(), "keyevus-stage-"));
+  const clip = path.join(fixtureDirectory, "test.mp4");
+  const clipBuild = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=96x64:rate=15",
+    "-t", "2", "-c:v", "libx264", clip], { encoding: "utf8" });
+  assert.equal(clipBuild.status, 0, clipBuild.stderr);
+  const clipFrames = await decodeClip(clip);
+  assert.equal(clipFrames.length, 30);
+  const asset = "a".repeat(64);
+  plan.scenes[0].visuals = [{
+    at: 1, kind: "clip", icon: "warning", label: "Generated clip", fact: "12 verified cases", asset, credit: "keyevus",
+    license: "CC0-1.0", sourceUrl: "https://example.org/clip",
+  }];
+  plan.scenes[1].visuals = [{
+    at: 1, kind: "card", layout: "timeline", label: "First briefing", detail: "Follow-up",
+  }];
+  await context.route(`${baseUrl}/__sitrep_video_asset__/${asset}**`, (route) => {
+    const frame = Number(new URL(route.request().url()).searchParams.get("frame"));
+    return route.fulfill({ body: clipFrames[Math.min(frame, clipFrames.length - 1)], contentType: "image/jpeg" });
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -77,7 +100,7 @@ try {
     timeout: 60_000,
   });
   await page.evaluate(
-    ({ fixture, durations }) => window.__SITREP_VIDEO__.loadPlan(fixture, durations),
+    ({ fixture, durations }) => window.__SITREP_VIDEO__.loadPlan(fixture, durations, [[{ index: 0, start: 0.2, end: 0.55 }, { index: 1, start: 0.85, end: 1.2 }]]),
     { fixture: plan, durations: sceneDurations },
   );
 
@@ -93,9 +116,64 @@ try {
   });
   assert.ok(webgl, "Globe canvas did not provide WebGL.");
 
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(0));
+  assert.equal(await page.locator(".video-stage__visual").evaluate((element) => getComputedStyle(element).opacity), "1",
+    "The opening visual must be visible on the first frame.");
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(1));
+  assert.equal(await page.locator(".video-stage").getAttribute("data-highlighted-country"), null);
+  assert.equal(await page.locator(".video-stage__date").textContent(), "28 November 2026");
+  assert.equal(await page.locator(".video-stage footer").count(), 0);
+  const clipImage = page.getByRole("img", { name: "Generated clip" });
+  assert.match(await clipImage.getAttribute("src"), /frame=15$/);
+  assert.equal(await page.locator('[data-shot-icon="warning"] svg').count(), 1);
+  assert.equal(await page.locator(".video-stage__active-word").textContent(), "are");
+  const fact = page.locator(".video-stage__media-fact");
+  assert.equal(await fact.textContent(), "12 verified cases");
+  const factBox = await fact.boundingBox();
+  const credit = page.locator(".video-stage__media-credit");
+  assert.match(await credit.textContent(), /keyevus.*CC0-1.0/);
+  const mediaTop = await page.locator(".video-stage__media-frame").boundingBox();
+  const creditBox = await credit.boundingBox();
+  assert.ok(factBox && mediaTop && factBox.y >= mediaTop.y &&
+    factBox.y + factBox.height <= mediaTop.y + mediaTop.height,
+    "The fact is over the image and above the credit.");
+  assert.ok(mediaTop && creditBox && creditBox.y >= mediaTop.y + mediaTop.height,
+    "Media credits must sit below the framed image.");
+  const captionBox = await page.locator(".video-stage__caption").boundingBox();
+  assert.ok(mediaTop.x + mediaTop.width <= dimensions.width * 0.84,
+    "Leave room to the right of the image for social controls.");
+  assert.ok(captionBox && captionBox.x + captionBox.width <= dimensions.width * 0.84 &&
+    captionBox.y + captionBox.height <= dimensions.height * 0.8,
+    "Keep captions clear of the right and bottom controls.");
+  const decodedClipFrame = () => clipImage.evaluate(async (image) => {
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    return canvas.toDataURL();
+  });
+  const clipFrame = await decodedClipFrame();
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(0.4));
+  assert.match(await clipImage.getAttribute("src"), /frame=6$/);
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(1));
+  assert.equal(createHash("sha256").update(await decodedClipFrame()).digest("hex"), createHash("sha256").update(clipFrame).digest("hex"), "Seeking back must restore the same footage frame.");
   await page.screenshot({ path: path.join(outputDir, "overview.png") });
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(4.1));
+  const timelineDetail = page.locator('[data-card-layout="timeline"] .video-stage__card-detail');
+  assert.equal(await timelineDetail.evaluate((element) => getComputedStyle(element).opacity), "0");
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(4.6));
+  assert.equal(await timelineDetail.evaluate((element) => getComputedStyle(element).opacity), "1");
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(16.45));
+  assert.equal(await page.locator(".video-stage").getAttribute("data-route-active"), "true");
+  const routeFrame = await page.screenshot();
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(16.18));
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(16.45));
+  assert.equal(createHash("sha256").update(await page.screenshot()).digest("hex"), createHash("sha256").update(routeFrame).digest("hex"), "Seeking back must reproduce the route reveal.");
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(18));
+  assert.equal(await page.locator(".video-stage").getAttribute("data-highlighted-country"), "JPN");
+  assert.equal(await page.locator(".video-stage").getAttribute("data-route-active"), null);
+  assert.equal(await page.locator("[data-shot-icon]").count(), 0);
   const focusCamera = await page.evaluate(() => window.__SITREP_VIDEO__.getPointOfView());
   const focusFrameA = await page.screenshot({ path: path.join(outputDir, "focus-a.png") });
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(18));
@@ -112,12 +190,32 @@ try {
     "The same timestamp must produce an identical frame.",
   );
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(31));
+  assert.equal(await page.locator(".video-stage").getAttribute("data-highlighted-country"), null);
   const outroCamera = await page.evaluate(() => window.__SITREP_VIDEO__.getPointOfView());
   assert.notDeepEqual(
     outroCamera,
     focusCamera,
     "Different timestamps should change camera position for the fixture.",
   );
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(18));
+  const revisited = await page.screenshot();
+  assert.equal(
+    createHash("sha256").update(revisited).digest("hex"),
+    createHash("sha256").update(focusFrameA).digest("hex"),
+    "Seeking back to a timestamp must reproduce its frame.",
+  );
+  plan.scenes[1].visuals = [{
+    at: 1, kind: "card", label: "Families affected", graph: {
+      unit: "families", bars: [{ label: "Region A", value: 2000 }, { label: "Region B", value: 1000 }],
+    },
+  }];
+  await page.evaluate(({ fixture, durations }) => {
+    return window.__SITREP_VIDEO__.loadPlan(fixture, durations);
+  }, { fixture: plan, durations: sceneDurations });
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(5));
+  const tracks = page.locator(".video-stage__graph-track > div");
+  assert.deepEqual(await tracks.evaluateAll((bars) => bars.map((bar) => bar.style.transform)), ["scaleX(1)", "scaleX(0.5)"]);
+  await page.screenshot({ path: path.join(outputDir, "graph.png") });
   assert.deepEqual(pageErrors, [], `Browser reported page errors: ${pageErrors.join("; ")}`);
 
   const result = {
@@ -136,6 +234,7 @@ try {
   );
   console.log(JSON.stringify(result, null, 2));
 } finally {
+  if (fixtureDirectory) await rm(fixtureDirectory, { recursive: true, force: true });
   await browser?.close();
   server.kill("SIGTERM");
 }
