@@ -1,9 +1,10 @@
 """Align local narration WAVs with their authored captions using Qwen on MLX."""
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
+
+from pronunciation import spoken_brand
 
 MODEL = "mlx-community/Qwen3-ForcedAligner-0.6B-4bit"
 
@@ -18,7 +19,7 @@ def main():
     for scene in json.loads(manifest.read_text()):
         audio = Path(scene["audio"])
         text = scene["text"]
-        spoken = re.sub(r"\bkeyevus\b", "Keyeevus" if scene["qwen"] else "key-ee-vus", text, flags=re.I)
+        spoken = spoken_brand(text)
         digest = hashlib.sha256(audio.read_bytes() + b"\0" + (MODEL + "\0" + spoken + "\0v1").encode()).hexdigest()
         state = cache / f"{digest}.json"
         try:

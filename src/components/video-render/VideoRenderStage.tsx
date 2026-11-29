@@ -33,6 +33,15 @@ const SHOT_ICONS = {
   transport: TrainFront,
 } as const;
 
+function VideoBrand() {
+  return (
+    <span className="video-stage__brand">
+      <span className="video-stage__brand-mark" aria-hidden="true" />
+      <span className="video-stage__brand-name">KEYEVUS</span>
+    </span>
+  );
+}
+
 interface VideoScene {
   id: string;
   kind: "intro" | "story" | "outro";
@@ -260,7 +269,7 @@ export default function VideoRenderStage() {
       data-time={elapsed.toFixed(3)}
     >
       <header className="video-stage__header">
-        <span className="video-stage__brand">keyevus</span>
+        <VideoBrand />
         {plan && <time className="video-stage__date" dateTime={plan.asOfUtc}>{briefingDate}</time>}
       </header>
       <section className="video-stage__globe" aria-label="Cinematic news globe">
@@ -382,7 +391,7 @@ export default function VideoRenderStage() {
           </div>
         )}
         {scene?.kind === "outro" && visual?.kind !== "card" && visual?.kind !== "image" && visual?.kind !== "clip" && (
-          <div className="video-stage__wordmark" style={{ opacity: motion.finish }}>keyevus</div>
+          <div className="video-stage__wordmark" style={{ opacity: motion.finish }}><VideoBrand /></div>
         )}
         {CueIcon && (
           <span className="video-stage__shot-icon" data-shot-icon={icon}

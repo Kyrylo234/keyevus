@@ -191,6 +191,18 @@ try {
   );
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(31));
   assert.equal(await page.locator(".video-stage").getAttribute("data-highlighted-country"), null);
+  for (const container of [".video-stage__header", ".video-stage__wordmark"]) {
+    const brand = page.locator(`${container} .video-stage__brand`);
+    assert.equal(await brand.locator(".video-stage__brand-name").textContent(), "KEYEVUS");
+    const mask = await brand.locator(".video-stage__brand-mark").evaluate((mark) => getComputedStyle(mark).maskImage);
+    assert.match(mask, /keyevus-logo\.png/);
+  }
+  await page.evaluate(async () => {
+    const logo = new Image();
+    logo.src = "/keyevus-logo.png";
+    await logo.decode();
+  });
+  await page.screenshot({ path: path.join(outputDir, "branding.png") });
   const outroCamera = await page.evaluate(() => window.__SITREP_VIDEO__.getPointOfView());
   assert.notDeepEqual(
     outroCamera,

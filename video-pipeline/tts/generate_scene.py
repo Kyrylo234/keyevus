@@ -7,12 +7,13 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from pronunciation import spoken_brand
 
 
 QWEN_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit"
@@ -55,8 +56,7 @@ def main() -> int:
     else:
         model = os.environ.get("VIDEO_TTS_MODEL", "mlx-community/Kokoro-82M-bf16")
         voice_args = ["--voice", args.voice, "--lang_code", args.language, "--speed", str(args.speed)]
-    spoken_name = "Keyeevus" if use_qwen else "key-ee-vus"
-    spoken_text = re.sub(r"\bkeyevus\b", spoken_name, args.text, flags=re.IGNORECASE)
+    spoken_text = spoken_brand(args.text)
     key = hashlib.sha256(json.dumps({
         "text": spoken_text,
         "voice": args.voice,
