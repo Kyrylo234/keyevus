@@ -66,7 +66,7 @@ export function validatePlan(plan, { allowTestFixture = false } = {}) {
     if (scene.portrait !== undefined && typeof scene.narration === "string") {
       try {
         if (scene.kind !== "story" || scene.portrait?.kind !== "image" ||
-            ["fact", "icon", "sound"].some((key) => Object.hasOwn(scene.portrait, key))) {
+            ["fact", "icon", "sound", "crop", "companion"].some((key) => Object.hasOwn(scene.portrait, key))) {
           throw new Error("Use a still image as a secondary portrait in a story scene.");
         }
         validateVisuals([scene.portrait], captionCues(scene.narration, 0, 1));

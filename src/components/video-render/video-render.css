@@ -133,9 +133,9 @@
   flex: 1;
   display: flex;
   overflow: hidden;
-  border: 1px solid rgb(154 173 181 / 32%);
+  border: 0;
   border-radius: 12px;
-  background: #05090d;
+  background: transparent;
 }
 
 .video-stage__media-frame img {
@@ -143,6 +143,29 @@
   width: 100%;
   min-height: 0;
   object-fit: contain;
+}
+
+.video-stage__media-frame[data-paired],
+.video-stage__visual--image figcaption[data-paired] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.video-stage__media-frame[data-paired] img {
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-stage__media-frame[data-crop] img { object-fit: cover; }
+.video-stage__media-frame[data-crop="left"] img { object-position: left center; transform-origin: left center; }
+.video-stage__media-frame[data-crop="right"] img { object-position: right center; transform-origin: right center; }
+.video-stage__media-frame[data-crop="top"] img { object-position: center top; transform-origin: center top; }
+.video-stage__media-frame[data-crop="bottom"] img { object-position: center bottom; transform-origin: center bottom; }
+
+.video-stage__media-caption {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
 }
 
 .video-stage__media-fact {
@@ -379,4 +402,72 @@
   padding: 2px 6px;
   background: #101a20;
   overflow-wrap: anywhere;
+}
+
+/* The map stays visible above the evidence while narration occupies its own band. */
+.video-stage__globe canvas {
+  transform: translateY(-16%);
+  filter: saturate(0.8) brightness(0.83);
+}
+
+.video-stage__story {
+  top: 43%;
+  left: 10%;
+  right: 17%;
+  padding: 1.25% 2.2% 1.5%;
+  text-align: left;
+  background: #0b181f;
+  border-left: 4px solid #edb96a;
+  border-radius: 4px;
+}
+
+.video-stage__story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 0.8em;
+  align-items: baseline;
+  color: #edb96a;
+  font: 700 clamp(15px, 2vw, 22px) / 1.1 Arial, sans-serif;
+}
+
+.video-stage__story-meta:empty { display: none; }
+
+.video-stage__story .video-stage__location {
+  color: #c6d4dc;
+  letter-spacing: 0.06em;
+}
+
+.video-stage__headline {
+  margin: 0.24em 0 0;
+  font-size: clamp(26px, 4vw, 45px);
+  line-height: 1.04;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.video-stage__caption {
+  font-size: clamp(26px, 3.8vw, 42px);
+  padding: 0.32em 0.54em;
+  background: rgb(5 9 13 / 91%);
+}
+
+.video-stage[data-scene-kind="story"] .video-stage__visual {
+  top: 55%;
+  bottom: 28%;
+}
+.video-stage[data-scene-kind="story"] .video-stage__visual--image { bottom: 27%; }
+.video-stage[data-scene-kind="story"] .video-stage__portrait { top: 34%; }
+.video-stage[data-scene-kind="story"] .video-stage__shot-icon { top: 54%; }
+.video-stage[data-scene-kind="intro"] .video-stage__visual--image { top: 20%; }
+
+.video-stage__map-credit {
+  position: absolute;
+  z-index: 4;
+  top: 7%;
+  right: 7%;
+  color: #c6d4dc;
+  font: 400 clamp(12px, 1.4vw, 16px) / 1 Arial, sans-serif;
+  pointer-events: none;
 }

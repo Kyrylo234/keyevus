@@ -37,7 +37,7 @@
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
-            "sound": { "enum": ["tick", "sweep"] },
+            "sound": { "enum": ["tick", "sweep", "accent"] },
             "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "const": "globe" }
           }
@@ -48,7 +48,7 @@
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
-            "sound": { "enum": ["tick", "sweep"] },
+            "sound": { "enum": ["tick", "sweep", "accent"] },
             "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "const": "card" },
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
@@ -82,10 +82,12 @@
           "properties": {
             "at": { "type": "integer", "minimum": 1 },
             "word": { "type": "integer", "minimum": 1 },
-            "sound": { "enum": ["tick", "sweep"] },
+            "sound": { "enum": ["tick", "sweep", "accent"] },
             "icon": { "enum": ["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"] },
             "kind": { "enum": ["image", "clip"] },
             "label": { "type": "string", "minLength": 1, "maxLength": 90 },
+            "crop": { "enum": ["center", "left", "right", "top", "bottom"] },
+            "companion": { "$ref": "#/$defs/stillCredit" },
             "fact": { "type": "string", "minLength": 1, "maxLength": 52 },
             "asset": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
             "credit": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -95,9 +97,29 @@
             "changes": { "type": "string", "minLength": 1, "maxLength": 160 }
           },
           "if": { "properties": { "license": { "const": "CC-BY-4.0" } } },
-          "then": { "required": ["sourceTitle", "changes"] }
+          "then": { "required": ["sourceTitle", "changes"] },
+          "allOf": [
+            { "if": { "anyOf": [{ "required": ["crop"] }, { "required": ["companion"] }] },
+              "then": { "properties": { "kind": { "const": "image" } } } },
+            { "not": { "required": ["crop", "companion"] } }
+          ]
         }
       ]
+    },
+    "stillCredit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["label", "asset", "credit", "license", "sourceUrl"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "asset": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "credit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "license": { "enum": ["Public domain", "CC0-1.0", "CC-BY-4.0"] },
+        "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 },
+        "sourceTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "changes": { "type": "string", "minLength": 1, "maxLength": 160 }
+      },
+      "if": { "properties": { "license": { "const": "CC-BY-4.0" } } },
+      "then": { "required": ["sourceTitle", "changes"] }
     },
     "source": {
       "type": "object", "additionalProperties": false,
@@ -153,7 +175,8 @@
           "allOf": [
             { "$ref": "#/$defs/visual" },
             { "properties": { "kind": { "const": "image" } }, "not": { "anyOf": [
-              { "required": ["fact"] }, { "required": ["icon"] }, { "required": ["sound"] }
+              { "required": ["fact"] }, { "required": ["icon"] }, { "required": ["sound"] },
+              { "required": ["crop"] }, { "required": ["companion"] }
             ] } }
           ]
         },

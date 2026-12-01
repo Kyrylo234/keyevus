@@ -4,6 +4,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { SentimentDot } from "@/components/world-pulse/SentimentBadge";
 import { SignalSlider } from "@/components/world-pulse/SignalSlider";
 import { DEFAULT_TIME_RANGE_MINUTES, formatTimeRange, minutesToSliderPosition, sliderPositionToMinutes, TIME_RANGE_SLIDER_MAX } from "@/lib/time-range";
@@ -13,12 +14,14 @@ interface GlobeFiltersProps {
   sentiment: SentimentFilter;
   timeRange: TimeRange;
   minimumSeverity: number;
+  satelliteView: boolean;
+  onSatelliteViewChange: (enabled: boolean) => void;
   onSentimentChange: (value: SentimentFilter) => void;
   onTimeRangeChange: (value: TimeRange) => void;
   onSeverityChange: (value: number) => void;
 }
 
-export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimentChange, onTimeRangeChange, onSeverityChange }: GlobeFiltersProps) {
+export function GlobeFilters({ sentiment, timeRange, minimumSeverity, satelliteView, onSatelliteViewChange, onSentimentChange, onTimeRangeChange, onSeverityChange }: GlobeFiltersProps) {
   const [open, setOpen] = useState(false);
   const [timePosition, setTimePosition] = useState(() => minutesToSliderPosition(timeRange));
   const timePositionRef = useRef(timePosition);
@@ -68,6 +71,10 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, onSentimen
         </CollapsibleTrigger>
         {!open && <p className="self-center text-xs text-muted-foreground">Last {formatTimeRange(timeRange)} · Severity ≥ {Math.round(minimumSeverity * 100)}%</p>}
       </div>
+      <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-2 text-xs text-foreground sm:order-last">
+        <span>Satellite view</span>
+        <Switch checked={satelliteView} onCheckedChange={onSatelliteViewChange} />
+      </label>
       <CollapsibleContent className="w-full min-w-0 sm:w-auto sm:max-w-[620px] sm:flex-1">
         <div className="grid grid-cols-2 items-start gap-3 border-t border-white/15 pt-2 sm:grid-cols-[1fr_1fr_1.3fr] sm:border-t-0 sm:pt-0">
           <div className="space-y-1">

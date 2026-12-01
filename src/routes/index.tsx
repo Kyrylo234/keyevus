@@ -21,6 +21,7 @@ import { classifiedEvents, clusterNews, storySignals } from "@/lib/news-classifi
 import { NewsSidebar } from "@/components/world-pulse/NewsSidebar";
 import { mapCellDegrees } from "@/lib/map-aggregation";
 
+const GLOBE_TEXTURE_KEY = "keyevus.globe-texture";
 const WorldGlobe = lazy(() => import("@/components/world-pulse/WorldGlobe"));
 
 export const Route = createFileRoute("/")({
@@ -93,6 +94,23 @@ function Index() {
   const [sentiment, setSentiment] = useState<SentimentFilter>("all");
   const [timeRange, setTimeRange] = useState<TimeRange>(DEFAULT_TIME_RANGE_MINUTES);
   const [minimumSeverity, setMinimumSeverity] = useState(0);
+  const [satelliteView, setSatelliteView] = useState(true);
+  useEffect(() => {
+    try {
+      setSatelliteView(localStorage.getItem(GLOBE_TEXTURE_KEY) !== "dark");
+    } catch {
+      // The switch remains usable when storage is unavailable.
+    }
+  }, []);
+
+  function changeSatelliteView(enabled: boolean) {
+    setSatelliteView(enabled);
+    try {
+      localStorage.setItem(GLOBE_TEXTURE_KEY, enabled ? "satellite" : "dark");
+    } catch {
+      // Retain the choice for this page even when it cannot be saved.
+    }
+  }
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [sourceLimit, setSourceLimit] = useState(50);
   const [viewAltitude, setViewAltitude] = useState(4);
@@ -164,6 +182,7 @@ function Index() {
 
       <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col">
         <GlobeFilters sentiment={sentiment} timeRange={timeRange} minimumSeverity={minimumSeverity}
+          satelliteView={satelliteView} onSatelliteViewChange={changeSatelliteView}
           onSentimentChange={(value) => { setSentiment(value); setSelectedEventId(null); }}
           onTimeRangeChange={(value) => { setTimeRange(value); setSelectedEventId(null); }}
           onSeverityChange={(value) => { setMinimumSeverity(value); setSelectedEventId(null); }} />
@@ -182,6 +201,11 @@ function Index() {
                 ))}
               </div>
             </div>
+            {satelliteView && (
+              <span className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-sm bg-background/80 px-2 py-1 text-[10px] text-muted-foreground">
+                Earth imagery · NASA / GSFC
+              </span>
+            )}
             {archiveMap?.truncated && (
               <p role="status" className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-xs rounded-sm border bg-background/90 px-3 py-2 text-xs text-foreground">
                 Showing the {archiveMap.limit} newest matching map stories. Narrow the filters to see older ones.
@@ -190,7 +214,7 @@ function Index() {
             <div className="absolute inset-0 isolate z-0">
               <ClientOnly fallback={<GlobeFallback />}>
                 <Suspense fallback={<GlobeFallback />}>
-                  <WorldGlobe sourceEvents={liveSourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={() => setSelectedEventId(null)} onViewAltitude={(altitude) => {
+                  <WorldGlobe satelliteView={satelliteView} sourceEvents={liveSourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={() => setSelectedEventId(null)} onViewAltitude={(altitude) => {
                     if (!selectedEventId && mapCellDegrees(altitude) !== mapCellDegrees(viewAltitude)) setViewAltitude(altitude);
                   }} />
                 </Suspense>

@@ -2,7 +2,7 @@ import { CircleAlert, CloudRain, Gavel, HeartPulse, Siren, Swords, TrainFront, T
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 
-import earthTexture from "@/assets/earth-dark.jpg";
+import earthTexture from "@/assets/video-earth.jpg";
 import { getSelectedCountryHighlight } from "@/lib/country-highlights";
 import { getHotspotIntensity } from "@/lib/news-analysis";
 import type { AnalyzedNewsEvent } from "@/types/news";
@@ -46,6 +46,7 @@ interface VideoScene {
   id: string;
   kind: "intro" | "story" | "outro";
   headline?: string;
+  sources?: { publisher: string }[];
   narration: string;
   severity?: number;
   visuals?: Visual[];
@@ -187,7 +188,10 @@ export default function VideoRenderStage() {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
       if ((activeVisual?.kind === "image" || activeVisual?.kind === "clip")) {
-        await document.querySelector<HTMLImageElement>(".video-stage__visual img")?.decode();
+        await Promise.all(Array.from(
+          document.querySelectorAll<HTMLImageElement>(".video-stage__visual img"),
+          (image) => image.decode(),
+        ));
       }
     },
     [plan, durations, wordTimings],
@@ -241,6 +245,8 @@ export default function VideoRenderStage() {
   const scene = plan?.scenes[sceneIndex];
   const isOpeningVisual = sceneIndex === 0 && scene?.kind === "intro" &&
     visual?.at === 1 && (visual.word ?? 1) === 1;
+  const companion = visual?.kind === "image" ? visual.companion : undefined;
+  const crop = visual?.kind === "image" ? visual.crop : undefined;
   const graph = visual?.kind === "card" ? visual.graph : undefined;
   const graphMax = Math.max(0, ...(graph?.bars.map(({ value }) => value) ?? [])) || 1;
   const graphProgress = isOpeningVisual ? 1 : motion.detailReveal;
@@ -265,6 +271,7 @@ export default function VideoRenderStage() {
       data-render-ready={ready ? "true" : "false"}
       data-route-active={route.length > 0 ? "true" : undefined}
       data-scene-id={scene?.id ?? ""}
+      data-scene-kind={scene?.kind}
       data-highlighted-country={countryHighlights[0]?.id}
       data-time={elapsed.toFixed(3)}
     >
@@ -282,7 +289,6 @@ export default function VideoRenderStage() {
           showAtmosphere
           atmosphereColor="#73a5bb"
           atmosphereAltitude={0.12}
-          showGraticules
           polygonsData={countryHighlights}
           polygonGeoJsonGeometry="geometry"
           polygonCapColor={() => `rgba(115, 165, 187, ${0.34 * motion.country})`}
@@ -323,8 +329,10 @@ export default function VideoRenderStage() {
         />
         {scene?.headline && (
           <div className="video-stage__story">
-            <div className="video-stage__rule" />
-            <p className="video-stage__location">{scene.location?.label ?? "World update"}</p>
+            <div className="video-stage__story-meta">
+              {scene.sources?.[0] && <span className="video-stage__publisher">{scene.sources[0].publisher}</span>}
+              {scene.location && <span className="video-stage__location">{scene.location.label}</span>}
+            </div>
             <h1 className="video-stage__headline">{scene.headline}</h1>
           </div>
         )}
@@ -339,9 +347,10 @@ export default function VideoRenderStage() {
         )}
         {(visual?.kind === "image" || visual?.kind === "clip") && (
           <figure className="video-stage__visual video-stage__visual--image" style={{ opacity: visualReveal, transform: `translateY(${12 * (1 - visualReveal)}px)` }}>
-            <div className="video-stage__media-frame">
+            <div className="video-stage__media-frame" data-paired={companion ? "" : undefined} data-crop={crop}>
               <img src={`/__sitrep_video_asset__/${visual.asset}${visual.kind === "clip" ? `?frame=${clipFrame}` : ""}`}
-                alt={visual.label} style={{ transform: `scale(${visual.kind === "clip" ? 1 : motion.imageScale})` }} />
+                alt={visual.label} style={{ transform: `scale(${visual.kind === "clip" || companion ? 1 : crop ? 1.32 : motion.imageScale})` }} />
+              {companion && <img src={`/__sitrep_video_asset__/${companion.asset}`} alt={companion.label} />}
               {visual.fact && (
                 <span className="video-stage__media-fact" style={{
                   opacity: visualReveal,
@@ -349,9 +358,13 @@ export default function VideoRenderStage() {
                 }}>{visual.fact}</span>
               )}
             </div>
-            <figcaption>
-              <span className="video-stage__media-label">{visual.label}</span>
-              <span className="video-stage__media-credit">{visual.credit} · {visual.license}</span>
+            <figcaption data-paired={companion ? "" : undefined}>
+              {[visual, ...(companion ? [companion] : [])].map((photo) => (
+                <span className="video-stage__media-caption" key={photo.asset}>
+                  <span className="video-stage__media-label">{photo.label}</span>
+                  <span className="video-stage__media-credit">{photo.credit} · {photo.license}</span>
+                </span>
+              ))}
             </figcaption>
           </figure>
         )}
@@ -413,6 +426,7 @@ export default function VideoRenderStage() {
           </div>
         )}
       </section>
+      <span className="video-stage__map-credit">Earth imagery · NASA / GSFC</span>
       <div className="video-stage__frame" />
     </main>
   );

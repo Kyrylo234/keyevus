@@ -1,8 +1,10 @@
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
+import { MeshPhongMaterial } from "three";
 import { Globe2, LocateFixed, MousePointer2 } from "lucide-react";
 
 import earthTexture from "@/assets/earth-dark.jpg";
+import satelliteTexture from "@/assets/video-earth.jpg";
 import { getPrimaryArticle } from "@/data/demoNews";
 import { selectGlobeMarkers } from "@/lib/globe-markers";
 import { getSelectedCountryHighlight } from "@/lib/country-highlights";
@@ -14,6 +16,7 @@ import { nextHotArea, rankHotAreas, rankVeryHotAreas } from "@/lib/hot-area-navi
 import type { AnalyzedNewsEvent, Sentiment } from "@/types/news";
 
 interface WorldGlobeProps {
+  satelliteView: boolean;
   events: AnalyzedNewsEvent[];
   sourceEvents: AnalyzedNewsEvent[];
   selectedEventId: string | null;
@@ -73,6 +76,7 @@ export function GlobeLoading() {
 }
 
 export default function WorldGlobe({
+  satelliteView,
   events,
   sourceEvents,
   selectedEventId,
@@ -83,6 +87,28 @@ export default function WorldGlobe({
   onClose,
   onViewAltitude,
 }: WorldGlobeProps) {
+  const satelliteGrade = useRef({ value: 0 });
+  const globeMaterial = useMemo(() => {
+    const material = new MeshPhongMaterial();
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms["satelliteGrade"] = satelliteGrade.current;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float satelliteGrade;")
+        .replace("#include <map_fragment>", `
+          #include <map_fragment>
+          float earthLuminance = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+          vec3 mutedEarth = mix(vec3(earthLuminance), diffuseColor.rgb, 0.45);
+          mutedEarth *= vec3(0.29, 0.34, 0.39);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mutedEarth, satelliteGrade);
+        `);
+    };
+    return material;
+  }, []);
+  useEffect(() => {
+    satelliteGrade.current.value = satelliteView ? 1 : 0;
+  }, [satelliteView]);
+  useEffect(() => () => globeMaterial.dispose(), [globeMaterial]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const lastHotspotPressAt = useRef(-Infinity);
@@ -234,7 +260,8 @@ export default function WorldGlobe({
           ref={globeRef}
           width={dimensions.width}
           height={dimensions.height}
-          globeImageUrl={earthTexture}
+          globeImageUrl={satelliteView ? satelliteTexture : earthTexture}
+          globeMaterial={globeMaterial}
           backgroundColor={`rgba(${cssChannels(palette.transparent)}, 0)`}
           showAtmosphere
           atmosphereColor={`rgb(${cssChannels(palette.atmosphere)})`}

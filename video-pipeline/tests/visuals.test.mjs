@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { captionCues } from "../src/plan.mjs";
 import { loadVisualAssets, readVisualAsset } from "../src/visual-assets.mjs";
-import { validateVisuals, visualAt } from "../src/visuals.mjs";
+import { imageAttribution, sceneMedia, validateVisuals, visualAt } from "../src/visuals.mjs";
 
 const image = {
   at: 2, kind: "image", label: "Archival photo", asset: "a".repeat(64),
@@ -85,4 +85,23 @@ test("timeline and comparison cards require a second verified beat", () => {
   const card = { at: 1, kind: "card", label: "First report" };
   assert.throws(() => validateVisuals([{ ...card, layout: "timeline" }], 1), /needs a detail/);
   assert.doesNotThrow(() => validateVisuals([{ ...card, layout: "timeline", detail: "Latest report" }], 1));
+});
+
+
+test("detail crops and companions accept only stills and include both credits", () => {
+  const companion = {
+    label: "Second photo", asset: "b".repeat(64), credit: "Second author",
+    license: "CC-BY-4.0", sourceUrl: "https://example.com/other", sourceTitle: "Other photograph",
+    changes: "Cropped to fit",
+  };
+  validateVisuals([{ ...image, crop: "right" }], 3);
+  const visual = { ...image, companion };
+  validateVisuals([visual], 3);
+  const scene = { visuals: [visual] };
+  assert.deepEqual(sceneMedia(scene).map(({ asset, kind }) => [asset, kind]),
+    [[image.asset, "image"], [companion.asset, "image"]]);
+  assert.match(imageAttribution({ scenes: [scene] }), /Other photograph — Second author/);
+  assert.throws(() => validateVisuals([{ ...visual, kind: "clip" }], 3), /supported fields/);
+  assert.throws(() => validateVisuals([{ ...visual, crop: "center" }], 3), /one detail crop/);
+  assert.throws(() => validateVisuals([{ ...visual, companion: { ...companion, changes: undefined } }], 3), /changes/);
 });

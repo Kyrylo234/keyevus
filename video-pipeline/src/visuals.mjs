@@ -1,13 +1,14 @@
 const LICENSES = new Set(["Public domain", "CC0-1.0", "CC-BY-4.0"]);
 const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 const ICONS = new Set(["warning", "danger", "escalation", "conflict", "health", "weather", "energy", "economy", "decision", "people", "transport"]);
+const PHOTO_FIELDS = ["label", "asset", "credit", "license", "sourceUrl", "sourceTitle", "changes"];
 const MEDIA_FIELDS = ["at", "word", "icon", "sound", "kind", "label", "fact", "asset", "credit", "license", "sourceUrl", "sourceTitle", "changes"];
 export const isMediaVisual = (visual) => visual?.kind === "image" || visual?.kind === "clip";
 
 const FIELDS = {
   globe: ["at", "word", "icon", "sound", "kind"],
   card: ["at", "word", "icon", "sound", "kind", "label", "detail", "layout", "graph"],
-  image: MEDIA_FIELDS,
+  image: [...MEDIA_FIELDS, "crop", "companion"],
   clip: MEDIA_FIELDS,
 };
 
@@ -18,6 +19,18 @@ function isCreditUrl(value) {
     return url.protocol === "https:" && !url.username && !url.password;
   } catch {
     return false;
+  }
+}
+
+function validateMedia(visual) {
+  if (typeof visual.asset !== "string" || !/^[a-f0-9]{64}$/.test(visual.asset) ||
+      typeof visual.credit !== "string" || !visual.credit.trim() || visual.credit.length > 120 ||
+      !LICENSES.has(visual.license) || !isCreditUrl(visual.sourceUrl)) {
+    throw new Error("Media needs a local asset digest, creator credit, supported licence and HTTPS source page.");
+  }
+  if (visual.license === "CC-BY-4.0" && [visual.sourceTitle, visual.changes].some((value) =>
+    typeof value !== "string" || !value.trim() || value.length > 160)) {
+    throw new Error("CC BY 4.0 media need the original title and a short description of changes.");
   }
 }
 
@@ -34,7 +47,7 @@ export function validateVisuals(visuals, cues) {
     if (visual.icon !== undefined && !ICONS.has(visual.icon)) {
       throw new Error("Use a supported shot icon.");
     }
-    if (visual.sound !== undefined && !["tick", "sweep"].includes(visual.sound)) {
+    if (visual.sound !== undefined && !["tick", "sweep", "accent"].includes(visual.sound)) {
       throw new Error("Use a supported shot sound.");
     }
     const word = visual.word ?? 1;
@@ -79,23 +92,28 @@ export function validateVisuals(visuals, cues) {
         (typeof visual.fact !== "string" || !visual.fact.trim() || visual.fact.length > 52)) {
       throw new Error("A media fact must be 1–52 characters.");
     }
-    if (isMediaVisual(visual) &&
-        (typeof visual.asset !== "string" || !/^[a-f0-9]{64}$/.test(visual.asset) ||
-          typeof visual.credit !== "string" || !visual.credit.trim() || visual.credit.length > 120 ||
-          !LICENSES.has(visual.license) || !isCreditUrl(visual.sourceUrl))) {
-      throw new Error("Media needs a local asset digest, creator credit, supported licence and HTTPS source page.");
+    if (isMediaVisual(visual)) validateMedia(visual);
+    if (visual.crop !== undefined &&
+        (!["center", "left", "right", "top", "bottom"].includes(visual.crop) || visual.companion)) {
+      throw new Error("Choose one detail crop or one companion image.");
     }
-    if (isMediaVisual(visual) && visual.license === "CC-BY-4.0" &&
-        [visual.sourceTitle, visual.changes].some((value) =>
-          typeof value !== "string" || !value.trim() || value.length > 160)) {
-      throw new Error("CC BY 4.0 media need the original title and a short description of changes.");
+    if (visual.companion !== undefined) {
+      const photo = visual.companion;
+      if (!photo || typeof photo !== "object" || Array.isArray(photo) ||
+          Object.keys(photo).some((key) => !PHOTO_FIELDS.includes(key)) ||
+          typeof photo.label !== "string" || !photo.label.trim() || photo.label.length > 90 ||
+          photo.asset === visual.asset) {
+        throw new Error("A companion needs a distinct still image and a short label.");
+      }
+      validateMedia(photo);
     }
   }
 }
 
 export function sceneMedia(scene) {
   const visuals = Array.isArray(scene?.visuals) ? scene.visuals : [];
-  return [...visuals, scene?.portrait].filter(isMediaVisual);
+  return [...visuals, scene?.portrait].filter(isMediaVisual).flatMap((visual) =>
+    visual.companion ? [visual, { ...visual.companion, kind: "image" }] : [visual]);
 }
 
 export function imageAttribution(plan) {

@@ -1,3 +1,4 @@
+import { buildShotAudioFilter } from "../src/shot-audio.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSrt, buildVtt, frameCount, toSrtTimestamp } from "../src/render-utils.mjs";
@@ -24,4 +25,17 @@ test("subtitles follow measured scene durations and sentence cues", () => {
     [2, 1],
   );
   assert.match(vtt, /^WEBVTT\n\n00:00:00\.000 --> 00:00:02\.000\nA line, with punctuation\./);
+});
+
+test("generated sound stays under the narration and skips clustered beats", () => {
+  const plan = { scenes: [{
+    narration: "First. Second detail. Third. Last.",
+    visuals: [{ at: 2, sound: "accent" }, { at: 2, word: 2, sound: "tick" }, { at: 3, sound: "sweep" }],
+  }, { narration: "Outro." }] };
+  const timing = [[{ index: 2, start: 1.4, end: 1.6 }], null];
+  const result = buildShotAudioFilter(plan, [5, 2], timing, 5);
+  assert.match(result, /frequency=180/);
+  assert.doesNotMatch(result, /frequency=740/);
+  assert.match(result, /amix=inputs=3:duration=first:normalize=0/);
+  assert.equal(buildShotAudioFilter(plan, [5, 2], timing, 0.25), null);
 });

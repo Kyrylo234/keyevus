@@ -175,7 +175,34 @@ Create the output directory before the first export if needed. Omit `--editor` t
 4. Use the export snapshot time in UTC with a `Z` suffix as `asOfUtc`. Prefer a marker and regional focus when the reporting supports the exported location. Copy its cached coordinates and keep any approximate label explicit. Use an overview and `noLocation: true` for stories without a supported target. Copy the cached `severity` if available. It controls marker height, while the renderer times captions from the measured narration.
 5. Use the approved Qwen voice for new briefings with `"voice": { "id": "qwen_keyevus", "language": "b", "speed": 1 }`. The render Mac uses Qwen3-TTS Base 4-bit and the approved synthetic reference WAV at `.local/qwen-keyevus.wav`. Preserve that file alongside the render Mac setup. Existing plans can still use Emma (`bf_emma`) or George (`bm_george`). Return a plan that conforms to the schema for owner review and import. The owner confirms source verification and queues the job, then reviews the rendered MP4 separately.
 
+### Next-cut script test
+
+Build the next briefing around one consequential verified story. Open with the strongest human consequence or confirmed figure in one short sentence. Put the matching figure or cleared visual on screen as it is spoken, then show where it happened. For example, “Southern California felt more than forty aftershocks” can open on a **40+ aftershocks** graphic before the map locates the quake. Leave out generic suspense and location-only setup. Aim for 20–30 seconds at Qwen’s natural pace, with one idea per sentence and breathing room. Close on what happens next when the reporting supports it. Keep these opening rules after the test and choose the normal number of stories based on the news.
+
+### Opening image and human stakes
+
+- Put a relevant picture or clip on frame one. Start with cleared current footage or a still of the person, place, or action. If that is unavailable, use a labelled archival image, a recognisable location or institution, a flag, or an original illustrated map or data visual with a recognisable subject. Use figures and text over the visual where helpful. Keep a plain title card out of the first frame.
+- Give people a reason to care in the first sentence. Look for a person affected, a specific loss or relief, a decision with a practical consequence, or a documented contrast. Connect the individual example to the development without treating one case as representative of everyone. Include the date or attribution when needed and avoid inferring what people felt.
+- Compare two opening visuals if both have merit. Check the first frame and the first two seconds on mute at phone size. A visually empty opening needs revision even if the narration works. Keep headlines, captions and credits legible and ensure the opening image depicts the subject the script is talking about.
+
+### Consequence-led news scripts
+
+Build each story around what changed, why it is unusual, and what it could change next. Lead with the result and the historical first together when both are verified. Follow with one concrete consequence a viewer can picture, such as who might qualify for housing or whose message might reach a negotiating table. Say who proposed it, what decision still has to happen, and whose analysis supports the scenario. Use the historical comparison or present-day connection only if it clarifies why the event matters.
+
+Treat money, influence and political links as specific reporting claims. Name the party, lender or other actor, the transaction or documented link, and its date. A link involving one party cannot establish the same link for another. A relevant direct connection, such as another European leader welcoming an election result, is useful when a broader financial claim lacks evidence. For an unrelated second story, pivot cleanly and use the same result, significance and consequence structure.
+
+Keep the frame-one visual and let the script establish stakes through the actual development. A personal anecdote belongs in the cut only when it directly explains the consequence.
+
+### Link stories and signal the switch
+
+- Write the handoff while outlining the cut. Look for a verified shared actor, decision, timeline, or consequence. Name it in one short sentence so the viewer understands why the stories sit together. A causal claim needs its own evidence, and a comparison should name what the two events actually share.
+- Make the first words of the new story name its place, person, or institution and say what changed. “Meanwhile in The Hague, Duterte’s trial opened” signals a fresh story. “And things are escalating” leaves the viewer guessing. For a follow-up in the same place, name the new actor or decision instead of repeating the location.
+- If the developments are unrelated, make a clean pivot and keep the strongest fact in that first line. For example, “In a separate development, nine countries signed a defence-bank charter.” Keep the bridge short and skip it when the new lead already signals the switch.
+- Put the visual handoff on the same beat. Start the existing globe move when the new place is named, or make a clean cut to the next verified image if the map adds little. Change the publisher and headline strip with the incoming story, and bring in its supporting media on the next useful beat. Check that the switch reads on mute and that the first line makes it clear with the screen off.
+
 ### Programmed visual cuts
+
+Use the [editing playbook](../docs/video-production-guide.md#editing-playbook-for-the-video-agent) before building shot JSON. Convert measured narration into a beat sheet, then pick the opening proof, subject-linked cuts, number reveals, and story handoffs that fit the reporting. Use the existing shot, graph, portrait, and motion cue fields. Review the opening and the first weak beat at phone size before sending the cut for approval.
 
 1. **Make the opening clear on mute.** Pair the first image with a short line that says what changed or why it matters. A national flag can establish location. Add the actual consequence in the opening caption.
 2. **Cut on new information.** Match the visual to the person, place, or figure being discussed and give viewers a beat to recognise it.
@@ -205,6 +232,10 @@ To catalogue a verified image or clip, run `bun run visual-library save <record.
 A visual cut can set an optional `icon` to `warning`, `danger`, `escalation`, `conflict`, or `health`. Use one small cue when it clarifies the spoken beat, such as crossed swords for an armed-conflict story. Keep the relevant photo or clip underneath. Reserve warning and danger for verified developments that justify them. These are built-in SVG icons, and the plan supplies only the icon name.
 
 For an image or clip, set an optional `fact` of up to 52 characters to put a verified figure or short development over the media. Keep it relevant to the spoken beat and avoid covering a face. Plan three distinct opening beats in about five seconds when the reporting supports it, such as a lead photo with a concrete hook, a short location shot and a second shot with an image-backed fact. Use sentence or word-linked cuts to introduce those beats. Keep the globe handoff brief and move to the destination visual after the line lands.
+
+For an intentional detail insert on an image shot, set `crop` to `center`, `left`, `right`, `top`, or `bottom`. For example, show a whole building first, then cut to its entrance when it is named. Use a separate timed visual cut for the change. Watch the crop at phone size and describe the crop in CC BY attribution.
+
+To compare two related stills, set `companion` on an image shot. Supply a separate local `asset`, `label`, `credit`, `license`, and `sourceUrl`, plus the CC BY fields when applicable. The two stills fill equal panels with individual credits. Use this when the relationship is the story, such as a location and its specific institution. Keep one image on its own if either panel would make the subject too small. Choose either `crop` or `companion` for a given shot.
 
 ### Motion-first search and reusable segments
 
@@ -243,11 +274,11 @@ One value appears as a large figure, with counts animating in. Two or three comp
 
 For daily runs, write one complete plan and an alternate hook JSON containing `narration` and optional replacement `visuals`. Run `bun run hook-previews <base-plan.json> --alternate-hook <hook.json>`. The command writes a full `plan-b.json` beside the previews with the shared story scenes and outro. Choose the corresponding full plan after watching the two cuts. The original two-plan invocation remains available.
 
-To compare two existing full plans, run `bun run hook-previews <plan-a.json> <plan-b.json>` from this directory. Either invocation exports two local five-second hook MP4s under `output/hook-previews/` using the normal renderer and cached narration where available. These outputs are previews. Compare both muted at phone size, then with sound. Pick the one that makes the stakes clear fastest, and render its full plan for review.
+To compare two existing full plans, run `bun run hook-previews <plan-a.json> <plan-b.json>` from this directory. Either invocation exports two local five-second hook MP4s under `output/hook-previews/` using the normal renderer and cached narration where available. For a visual-only test such as footage versus a verified figure, run `bun run hook-previews <base-plan.json> --alternate-visuals <visual-hook.json>`. The alternate file supplies `visuals` and optionally `motionCues`, with the same narration, voice, and body in both plans. Open the printed `compare.html` to compare the two local previews muted at phone size, then with sound. Pick the one that makes the stakes clear fastest, and render its full plan for review.
 
 After the hook, pair an establishing shot with a second visual that proves or explains the next fact. Use readable phrase breaks and keep names and quantities together. Where one development clearly dominates, use one story scene plus intro and outro for a focused cut of around 25 seconds.
 
-A visual cut may specify `sound: "tick"` for a fact reveal or `sound: "sweep"` for a map handoff. Use silence if a cue would distract from sensitive reporting. The renderer synthesises short, quiet cues locally and mixes up to three under the narration. Source audio from shots remains muted.
+A visual cut may specify `sound: "tick"` for a fact reveal, `sound: "sweep"` for a map handoff, or `sound: "accent"` for a softer low beat under a major visual cut. Use silence if a cue would distract from sensitive reporting. The renderer synthesises short, quiet cues locally and mixes up to three under the narration. It skips the first quarter second and keeps cues at least 0.8 seconds apart. Source audio from shots remains muted.
 
 ### Route handoffs and word timing
 
@@ -354,3 +385,11 @@ The queue migration is local. Hosted deployment, cloud automation and external p
 ### Editorial performance review
 
 Review performance at most once a week during the existing daily run. Start when at least 10 distinct keyevus briefings have been published and aged at least seven days. Count the same cut across platforms once toward that threshold. Read the connected Metricool metrics and compare results within each platform and at similar post ages. Use available retention, average watch time relative to duration, completion, shares, saves and follows alongside views. Record which metrics are missing. Compare hooks, first visuals, story pivots and lengths against the saved plans. Treat findings as hypotheses because topic, posting time and distribution also vary. Record what worked, what fell short, and one testable change for the next few cuts in output/editorial-performance.md. Read the latest note when planning the next briefing. If the sample is too small or metrics are unavailable, continue the usual workflow. Keep story importance, verification and publication approval rules in place.
+
+### Map-led composition
+
+Keep the map readable above the media and use the lower caption band for the spoken line. The publisher strip comes from the scene’s verified source; keep the headline clear enough to read in two lines. Use a distinct cleared visual at the next substantive beat, especially when the narration moves from a place to a person, action, or figure. Use a location label only when the archive supplies verified geography. The sample’s publisher logos, graphics, and footage are outside this workflow.
+
+The video-only Earth texture is NASA’s Blue Marble world mosaic, re-encoded locally as JPEG. Credit NASA/Goddard Space Flight Center Scientific Visualization Studio, with Blue Marble data courtesy of Reto Stöckli and NASA Earth Observatory. [NASA asset and credits](https://svs.gsfc.nasa.gov/2915/)
+
+For editing guidance, the public [Remotion Agent Skills](https://www.remotion.dev/docs/agents/skills) cover frame-based motion, aligned captions, and visual review. Apply those practices to the existing renderer and use `verify-stage` for phone-size layout and repeat-frame checks.

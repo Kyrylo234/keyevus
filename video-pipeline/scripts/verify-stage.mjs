@@ -221,6 +221,10 @@ try {
       unit: "families", bars: [{ label: "Region A", value: 2000 }, { label: "Region B", value: 1000 }],
     },
   }];
+  plan.scenes[1].sources = [{
+    publisher: "Fixture publisher", url: "https://example.org/story",
+    publishedAt: "2026-11-28T11:00:00Z", evidence: "Synthetic source for the layout check.",
+  }];
   plan.scenes[1].motionCues = [{ at: 1, icon: "people" }];
   plan.scenes[1].portrait = {
     at: 1, kind: "image", label: "Archive portrait", asset, credit: "keyevus",
@@ -235,6 +239,12 @@ try {
   await portrait.locator("img").evaluate((element) => element.decode());
   const portraitBox = await portrait.boundingBox();
   const graphBox = await page.locator("[data-graph]").boundingBox();
+  const publisher = page.locator(".video-stage__publisher");
+  assert.equal(await publisher.textContent(), "Fixture publisher");
+  const storyBox = await page.locator(".video-stage__story").boundingBox();
+  assert.ok(storyBox && graphBox && storyBox.y + storyBox.height < graphBox.y,
+    "Keep the publisher and headline above the evidence visual.");
+
   assert.ok(portraitBox && graphBox && portraitBox.y + portraitBox.height <= graphBox.y,
     "Keep the small portrait outside the main visual.");
   const tracks = page.locator(".video-stage__graph-track > div");
@@ -243,6 +253,31 @@ try {
   await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(5.2));
   assert.equal(await page.locator('[data-shot-icon="people"]').count(), 0);
   assert.equal(await page.locator("[data-graph]").count(), 1);
+  const secondAsset = "b".repeat(64);
+  await context.route(`${baseUrl}/__sitrep_video_asset__/${secondAsset}`, (route) =>
+    route.fulfill({ body: clipFrames.at(-1), contentType: "image/jpeg" }));
+  const still = { at: 1, kind: "image", label: "First fixture photo", asset, credit: "First creator",
+    license: "CC0-1.0", sourceUrl: "https://example.org/first" };
+  plan.scenes[0].visuals = [{ ...still, crop: "right" }];
+  plan.scenes[1].visuals = [{ ...still, companion: {
+    label: "Second fixture photo", asset: secondAsset, credit: "Second creator",
+    license: "CC0-1.0", sourceUrl: "https://example.org/second",
+  } }];
+  delete plan.scenes[1].portrait;
+  await page.evaluate(({ fixture, durations }) => window.__SITREP_VIDEO__.loadPlan(fixture, durations),
+    { fixture: plan, durations: sceneDurations });
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(0));
+  assert.equal(await page.locator('[data-crop="right"] img').evaluate((image) =>
+    getComputedStyle(image).objectPosition), "100% 50%");
+  await page.screenshot({ path: path.join(outputDir, "detail-crop.png") });
+  await page.evaluate(() => window.__SITREP_VIDEO__.renderAt(5.2));
+  const pair = page.locator(".video-stage__media-frame[data-paired] img");
+  assert.equal(await pair.count(), 2);
+  const [leftPhoto, rightPhoto] = await Promise.all([pair.nth(0).boundingBox(), pair.nth(1).boundingBox()]);
+  assert.ok(leftPhoto.x + leftPhoto.width <= rightPhoto.x + 1, "Pair images should sit side by side.");
+  assert.deepEqual(await page.locator("figcaption[data-paired] .video-stage__media-credit").allTextContents(),
+    ["First creator · CC0-1.0", "Second creator · CC0-1.0"]);
+  await page.screenshot({ path: path.join(outputDir, "paired-photos.png") });
   assert.deepEqual(pageErrors, [], `Browser reported page errors: ${pageErrors.join("; ")}`);
 
   const result = {
