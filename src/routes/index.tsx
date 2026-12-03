@@ -14,7 +14,7 @@ import { TensionIndex } from "@/components/world-pulse/TensionIndex";
 import { calculateRecentTension, filterNewsEvents } from "@/lib/news-analysis";
 import type { SentimentFilter, TimeRange } from "@/types/news";
 import { DEFAULT_TIME_RANGE_MINUTES } from "@/lib/time-range";
-import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { newsMapArchiveOptions, newsMapArticleDetailsOptions, publisherNewsOptions, publisherNewsVersionOptions } from "@/lib/publisher-news.query";
 import { newsArticlesVersion, newsSnapshotVersion } from "@/lib/publisher-news";
 import { classifiedEvents, clusterNews, storySignals } from "@/lib/news-classification";
@@ -25,8 +25,6 @@ const GLOBE_TEXTURE_KEY = "keyevus.globe-texture";
 const WorldGlobe = lazy(() => import("@/components/world-pulse/WorldGlobe"));
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(publisherNewsOptions),
-  pendingComponent: () => <div className="p-6 text-foreground" role="status">Loading latest available news…</div>,
   errorComponent: () => <div className="p-6 text-foreground" role="alert">News could not load. Please reload to try again.</div>,
   notFoundComponent: () => <div className="p-6 text-foreground">keyevus page unavailable.</div>,
   head: () => ({
@@ -61,11 +59,20 @@ function GlobeFallback() {
 }
 
 function Index() {
-  const { data: response, isFetching, refetch } = useSuspenseQuery(publisherNewsOptions);
-  const { data: version } = useQuery(publisherNewsVersionOptions);
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
+    ...publisherNewsOptions,
+    refetchInterval: (query) => query.state.status === "error" ? 60_000 : false,
+  });
+  const response = data ?? {
+    snapshot: null,
+    nextRefreshAt: null,
+    stale: true,
+    error: isError ? "The news request failed. Refresh to try again." : null,
+  };
+  const { data: version } = useQuery({ ...publisherNewsVersionOptions, enabled: Boolean(data) });
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (!version) return;
+    if (!version || !data) return;
     if (version.version !== newsSnapshotVersion(response.snapshot)
       || version.analysisUpdatedAt !== (response.analysis?.lastUpdatedAt ?? null)) {
       void queryClient.invalidateQueries({ queryKey: publisherNewsOptions.queryKey });
@@ -81,7 +88,7 @@ function Index() {
           error: version.error,
         } : current);
     }
-  }, [version, response, queryClient]);
+  }, [version, data, queryClient]);
   const articles = useMemo(() => response.snapshot?.articles ?? [], [response.snapshot]);
   const results = response.analysis?.results ?? [];
   const liveSourceEvents = useMemo(() => response.snapshot ? clusterNews(classifiedEvents(response.snapshot.articles, results)) : [], [response.snapshot, results]);
@@ -114,9 +121,10 @@ function Index() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [sourceLimit, setSourceLimit] = useState(50);
   const [viewAltitude, setViewAltitude] = useState(4);
-  const { data: archiveMap } = useQuery(newsMapArchiveOptions({
-    sentiment, timeRange, minimumSeverity, snapshotAt, viewAltitude,
-  }));
+  const { data: archiveMap } = useQuery({
+    ...newsMapArchiveOptions({ sentiment, timeRange, minimumSeverity, snapshotAt, viewAltitude }),
+    enabled: !isPending,
+  });
   const archiveEvents = archiveMap?.events;
   const sourceEvents = useMemo(() => {
     const events = archiveEvents ?? (response.snapshot ? classifiedEvents(response.snapshot.articles, results) : []);
@@ -175,7 +183,9 @@ function Index() {
 
           <div className="col-start-2 row-start-1 ml-auto flex items-center gap-4">
             <div className="hidden h-8 w-px bg-border sm:block" />
-            <TensionIndex reading={tension.reading} eventCount={tension.eventCount} />
+            {response.snapshot
+              ? <TensionIndex reading={tension.reading} eventCount={tension.eventCount} />
+              : <span className="text-xs text-muted-foreground">{isPending ? "Loading tension index…" : "Tension index unavailable"}</span>}
           </div>
         </div>
       </header>
@@ -233,7 +243,7 @@ function Index() {
             )}
         </section>
         <NewsSidebar response={response} articles={mappedArticles} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null}
-          refreshing={isFetching} refresh={() => { void refetch(); }} select={selectEvent} />
+          loading={isPending} refreshing={isFetching} refresh={() => { void refetch(); }} select={selectEvent} />
         </div>
       </main>
     </div>

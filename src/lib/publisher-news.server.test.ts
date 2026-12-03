@@ -41,6 +41,24 @@ describe("shared publisher cache", () => {
     mocks.reconcile.mockResolvedValue(undefined);
     mocks.archive.mockResolvedValue(undefined);
   });
+  it("reads a due snapshot without acquiring a lease or fetching publishers", async () => {
+    const snapshot = { articles: [], errors: [], unmappedSignals: [], fetchedAt: "2026-12-03T08:00:00Z" };
+    mocks.read.mockResolvedValue({
+      data: { snapshot, next_refresh_at: "2026-12-03T08:02:00Z", last_error: null },
+      error: null,
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchPublisherNews({ cacheOnly: true });
+
+    expect(result.snapshot).toEqual(snapshot);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.analyze).not.toHaveBeenCalled();
+    expect(mocks.archive).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
   it("never fetches publishers when another visitor owns the shared lease", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
     const fetchMock = vi.fn();

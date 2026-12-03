@@ -101,7 +101,7 @@ async function fetchDevelopmentNews(): Promise<NewsResponse> {
   return developmentRefresh;
 }
 
-export async function fetchPublisherNews({ requireArchive = false } = {}): Promise<NewsResponse> {
+export async function fetchPublisherNews({ requireArchive = false, cacheOnly = false } = {}): Promise<NewsResponse> {
   // Local previews have no service-role secret. Keep one in-process fetch lease there;
   // deployed traffic still requires the durable database lease below.
   if (
@@ -143,6 +143,10 @@ export async function fetchPublisherNews({ requireArchive = false } = {}): Promi
       } else snapshot = { ...snapshot, articles: cleaned };
     }
     nextRefreshAt = data?.next_refresh_at ?? null;
+    if (cacheOnly) {
+      const error = data?.last_error ?? (snapshot ? null : "No saved news yet. Check again after the scheduled refresh.");
+      return { snapshot, nextRefreshAt, stale: !snapshot || snapshot.errors.length > 0 || Boolean(error), error };
+    }
     const { data: claimed, error: claimError } = await supabaseAdmin.rpc(
       "claim_publisher_news_refresh",
     );

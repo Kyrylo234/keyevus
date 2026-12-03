@@ -117,7 +117,7 @@ export async function analyzeNewsBatch(
     !process.env["SUPABASE_SECRET_KEY"] &&
     !process.env["SUPABASE_SERVICE_ROLE_KEY"]
   ) {
-    const snapshot = trustedFeedArticles ? null : (await fetchPublisherNews()).snapshot;
+    const snapshot = trustedFeedArticles ? null : (await fetchPublisherNews({ cacheOnly: true })).snapshot;
     const articles = (trustedFeedArticles ?? snapshot?.articles ?? []).filter((article) =>
       requested.some(
         (input) =>
