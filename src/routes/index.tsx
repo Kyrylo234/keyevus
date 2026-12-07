@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, useCallback, Suspense, useEffect, useMemo, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import {
   Globe2,
@@ -90,7 +90,7 @@ function Index() {
     }
   }, [version, data, queryClient]);
   const articles = useMemo(() => response.snapshot?.articles ?? [], [response.snapshot]);
-  const results = response.analysis?.results ?? [];
+  const results = useMemo(() => response.analysis?.results ?? [], [response.analysis?.results]);
   const liveSourceEvents = useMemo(() => response.snapshot ? clusterNews(classifiedEvents(response.snapshot.articles, results)) : [], [response.snapshot, results]);
   const mappedArticles = useMemo(() => {
     const mappedIds = new Set(liveSourceEvents.flatMap(event => event.articles.map(article => article.id)));
@@ -148,10 +148,11 @@ function Index() {
         ...(detailQuery.data.rationale ? { rationale: detailQuery.data.rationale } : {}) }
     : selectedEvent;
 
-  const selectEvent = (eventId: string) => {
+  const selectEvent = useCallback((eventId: string) => {
     setSourceLimit(50);
     setSelectedEventId(eventId);
-  };
+  }, []);
+  const closeEvent = useCallback(() => setSelectedEventId(null), []);
   return (
     <div className="briefing-dashboard flex flex-col bg-background text-foreground max-lg:h-auto! max-lg:overflow-visible!">
       <header className="briefing-header relative z-40 shrink-0 border-b">
@@ -224,7 +225,7 @@ function Index() {
             <div className="absolute inset-0 isolate z-0">
               <ClientOnly fallback={<GlobeFallback />}>
                 <Suspense fallback={<GlobeFallback />}>
-                  <WorldGlobe satelliteView={satelliteView} sourceEvents={liveSourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={() => setSelectedEventId(null)} onViewAltitude={(altitude) => {
+                  <WorldGlobe satelliteView={satelliteView} sourceEvents={liveSourceEvents} events={filteredEvents} selectedEventId={selectedEvent?.id ?? null} autoRotate={true} resetToken={0} newsVersion={newsArticlesVersion(response.snapshot)} onSelect={selectEvent} onClose={closeEvent} onViewAltitude={(altitude) => {
                     if (!selectedEventId && mapCellDegrees(altitude) !== mapCellDegrees(viewAltitude)) setViewAltitude(altitude);
                   }} />
                 </Suspense>
@@ -235,9 +236,9 @@ function Index() {
                 {selectedArchiveIds.length && !detailQuery.data
                   ? <aside className="briefing-document flex h-full flex-col items-center justify-center gap-4 border border-report-rule bg-report-paper p-5 text-sm" role="status">
                       <p>{detailQuery.isError ? "Source notes unavailable." : "Loading source notes…"}</p>
-                      <button type="button" className="underline" onClick={() => setSelectedEventId(null)}>Close</button>
+                      <button type="button" className="min-h-11 touch-manipulation px-3 underline" onClick={closeEvent}>Close</button>
                     </aside>
-                  : <LocationPanel selectedEvent={selectedDetails!} onClose={() => setSelectedEventId(null)}
+                  : <LocationPanel selectedEvent={selectedDetails!} onClose={closeEvent}
                       onLoadMore={selectedArchiveIds.length > sourceLimit ? () => setSourceLimit((count) => count + 50) : undefined} />}
               </div>
             )}

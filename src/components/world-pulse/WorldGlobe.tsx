@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { Globe2, LocateFixed, MousePointer2 } from "lucide-react";
@@ -13,7 +13,7 @@ import { useHotspotFocus } from "@/hooks/use-hotspot-focus";
 import { useIdleHotAreaTour } from "@/hooks/use-idle-hot-area-tour";
 import { isHotspotPointerEvent, selectHotspotOnPointerUp, shouldIgnoreGlobeClick } from "@/lib/globe-interaction";
 import { nextHotArea, rankHotAreas, rankVeryHotAreas } from "@/lib/hot-area-navigation";
-import type { AnalyzedNewsEvent, Sentiment } from "@/types/news";
+import type { AnalyzedNewsEvent } from "@/types/news";
 
 interface WorldGlobeProps {
   satelliteView: boolean;
@@ -50,6 +50,12 @@ function readPalette(): GlobePalette {
 function cssChannels(value: string) {
   return value.trim().split(/\s+/).join(", ");
 }
+
+const markerLatitude = (item: object) => (item as AnalyzedNewsEvent).location.latitude;
+const markerLongitude = (item: object) => (item as AnalyzedNewsEvent).location.longitude;
+const markerAltitude = (item: object) => 0.003 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006;
+const markerRadius = (item: object) => 0.2 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.62;
+const transparentPolygonSide = () => "";
 
 function browserSupportsWebGL() {
   try {
@@ -228,6 +234,36 @@ export default function WorldGlobe({
     }, 1000);
   }, [touredHotArea, focusedHotspot, selectedEventId, globeReady, dimensions.height, dimensions.width]);
 
+  // three-globe recreates every HTML marker when this accessor changes.
+  const renderHotspot = useCallback((item: object) => {
+    const event = item as AnalyzedNewsEvent;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "globe-hotspot-target";
+    button.dataset["sentiment"] = getSentiment(event.sentiment);
+    button.style.setProperty("--hotspot-opacity", `${0.35 + getHotspotIntensity(event) * 0.5}`);
+    button.setAttribute("aria-label", `Open globe event: ${getPrimaryArticle(event).title}`);
+    button.title = `${event.location.name} · ${event.isDemo ? "Demo data" : "Publisher news"}`;
+    button.addEventListener("pointerdown", () => { lastHotspotPressAt.current = Date.now(); });
+    button.addEventListener("pointerup", (pointerEvent) => {
+      lastHotspotPressAt.current = Date.now();
+      selectHotspotOnPointerUp(pointerEvent, event.id, onSelect);
+    });
+    button.addEventListener("click", (clickEvent) => {
+      lastHotspotPressAt.current = Date.now();
+      clickEvent.stopPropagation();
+      onSelect(event.id);
+    });
+    return button;
+  }, [onSelect]);
+  const pointColor = useCallback((item: object) => {
+    const event = item as AnalyzedNewsEvent;
+    const color = cssChannels(palette[getSentiment(event.sentiment)]);
+    return `rgba(${color}, ${0.72 + getHotspotIntensity(event) * 0.28})`;
+  }, [palette]);
+  const polygonCapColor = useCallback(() => `rgba(${cssChannels(palette.atmosphere)}, 0.34)`, [palette.atmosphere]);
+  const polygonStrokeColor = useCallback(() => `rgb(${cssChannels(palette.atmosphere)})`, [palette.atmosphere]);
+
   if (webGLSupported === false) {
     return (
       <div className="flex h-full min-h-[420px] items-center justify-center p-8">
@@ -242,8 +278,6 @@ export default function WorldGlobe({
       </div>
     );
   }
-
-  const rgba = (sentiment: Sentiment, alpha: number) => `rgba(${cssChannels(palette[sentiment])}, ${alpha})`;
 
   return (
     <div ref={containerRef} className="relative h-full min-h-[420px] w-full touch-none" data-scene-ready={globeReady || undefined}>
@@ -269,22 +303,19 @@ export default function WorldGlobe({
           showGraticules
           polygonsData={countryHighlights}
           polygonGeoJsonGeometry="geometry"
-          polygonCapColor={() => `rgba(${cssChannels(palette.atmosphere)}, 0.34)`}
-          polygonStrokeColor={() => `rgb(${cssChannels(palette.atmosphere)})`}
-          polygonSideColor={() => ""}
+          polygonCapColor={polygonCapColor}
+          polygonStrokeColor={polygonStrokeColor}
+          polygonSideColor={transparentPolygonSide}
           polygonAltitude={0.0025}
           polygonCapCurvatureResolution={1.5}
           polygonsTransitionDuration={0}
           pointerEventsFilter={(_, data) => !data || !("geometry" in data)}
           pointsData={markers}
-          pointLat={(item) => (item as AnalyzedNewsEvent).location.latitude}
-          pointLng={(item) => (item as AnalyzedNewsEvent).location.longitude}
-          pointColor={(item) => {
-            const event = item as AnalyzedNewsEvent;
-            return rgba(getSentiment(event.sentiment), 0.72 + getHotspotIntensity(event) * 0.28);
-          }}
-          pointAltitude={(item) => 0.003 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006}
-          pointRadius={(item) => 0.2 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.62}
+          pointLat={markerLatitude}
+          pointLng={markerLongitude}
+          pointColor={pointColor}
+          pointAltitude={markerAltitude}
+          pointRadius={markerRadius}
           pointResolution={10}
           pointsTransitionDuration={450}
           pointLabel={(item: object) => {
@@ -307,35 +338,15 @@ export default function WorldGlobe({
             if (!shouldIgnoreGlobeClick(pointerEvent, lastHotspotPressAt.current, Date.now())) onClose();
           }}
           htmlElementsData={markers}
-          htmlLat={(item) => (item as AnalyzedNewsEvent).location.latitude}
-          htmlLng={(item) => (item as AnalyzedNewsEvent).location.longitude}
-          htmlAltitude={(item) => 0.003 + getHotspotIntensity(item as AnalyzedNewsEvent) * 0.006}
+          htmlLat={markerLatitude}
+          htmlLng={markerLongitude}
+          htmlAltitude={markerAltitude}
           htmlTransitionDuration={250}
           htmlElementVisibilityModifier={(element, isVisible) => {
             element.style.pointerEvents = isVisible ? "auto" : "none";
             element.style.opacity = isVisible ? "1" : "0";
           }}
-          htmlElement={(item) => {
-            const event = item as AnalyzedNewsEvent;
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "globe-hotspot-target";
-            button.dataset["sentiment"] = getSentiment(event.sentiment);
-            button.style.setProperty("--hotspot-opacity", `${0.35 + getHotspotIntensity(event) * 0.5}`);
-            button.setAttribute("aria-label", `Open globe event: ${getPrimaryArticle(event).title}`);
-            button.title = `${event.location.name} · ${event.isDemo ? "Demo data" : "Publisher news"}`;
-            button.addEventListener("pointerdown", () => { lastHotspotPressAt.current = Date.now(); });
-            button.addEventListener("pointerup", (pointerEvent) => {
-              lastHotspotPressAt.current = Date.now();
-              selectHotspotOnPointerUp(pointerEvent, event.id, onSelect);
-            });
-            button.addEventListener("click", (clickEvent) => {
-              lastHotspotPressAt.current = Date.now();
-              clickEvent.stopPropagation();
-              onSelect(event.id);
-            });
-            return button;
-          }}
+          htmlElement={renderHotspot}
           onGlobeReady={() => setGlobeReady(true)}
           onZoom={(pov) => onViewAltitude(pov.altitude)}
         />

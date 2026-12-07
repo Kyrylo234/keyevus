@@ -63,7 +63,7 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, satelliteV
     <Collapsible open={open} onOpenChange={setOpen} className="briefing-console relative z-30 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-1.5 sm:flex-nowrap sm:px-5">
       <div className="flex shrink-0 items-center justify-start gap-2">
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="gap-2 rounded-md border border-white/15 bg-white/5 font-system text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f1eee8] hover:bg-white/10 hover:text-white data-[state=open]:border-white/30 data-[state=open]:bg-white/10" aria-label={open ? "Collapse filters" : "Expand filters"} title={open ? "Collapse filters" : "Expand filters"}>
+          <Button variant="ghost" size="sm" className="min-h-11 touch-manipulation gap-2 rounded-md sm:min-h-0 border border-white/15 bg-white/5 font-system text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f1eee8] hover:bg-white/10 hover:text-white data-[state=open]:border-white/30 data-[state=open]:bg-white/10" aria-label={open ? "Collapse filters" : "Expand filters"} title={open ? "Collapse filters" : "Expand filters"}>
             {open ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}
             Filters
             {activeCount > 0 && <span className="flex size-5 items-center justify-center rounded-sm bg-white/10 text-[10px]">{activeCount}</span>}
@@ -71,9 +71,9 @@ export function GlobeFilters({ sentiment, timeRange, minimumSeverity, satelliteV
         </CollapsibleTrigger>
         {!open && <p className="self-center text-xs text-muted-foreground">Last {formatTimeRange(timeRange)} · Severity ≥ {Math.round(minimumSeverity * 100)}%</p>}
       </div>
-      <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-2 text-xs text-foreground sm:order-last">
+      <label className="ml-auto flex min-h-11 shrink-0 cursor-pointer touch-manipulation items-center gap-2 text-xs text-foreground sm:order-last sm:min-h-0">
         <span>Satellite view</span>
-        <Switch checked={satelliteView} onCheckedChange={onSatelliteViewChange} />
+        <Switch className="touch-manipulation" checked={satelliteView} onCheckedChange={onSatelliteViewChange} />
       </label>
       <CollapsibleContent className="w-full min-w-0 sm:w-auto sm:max-w-[620px] sm:flex-1">
         <div className="grid grid-cols-2 items-start gap-3 border-t border-white/15 pt-2 sm:grid-cols-[1fr_1fr_1.3fr] sm:border-t-0 sm:pt-0">

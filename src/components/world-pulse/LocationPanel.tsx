@@ -35,7 +35,7 @@ export function LocationPanel({ selectedEvent, onClose, onLoadMore }: LocationPa
           <Layers3 className="size-4 text-signal" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold uppercase">The Briefing</h2>
         </div>
-        <Button ref={closeRef} variant="ghost" size="icon" onClick={onClose} className="size-7 rounded-sm text-muted-foreground" aria-label="Close briefing">
+        <Button ref={closeRef} variant="ghost" size="icon" onClick={onClose} className="size-11 touch-manipulation rounded-sm text-muted-foreground sm:size-7" aria-label="Close briefing">
           <X className="size-4" />
         </Button>
       </div>
